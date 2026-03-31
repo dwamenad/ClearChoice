@@ -118,11 +118,11 @@ export function DecisionWorkbench() {
             <div className="text-xs tracking-[0.18em] uppercase text-muted-foreground">
               Decision lab
             </div>
-            <CardTitle className="max-w-3xl text-4xl italic text-foreground md:text-5xl">
+            <CardTitle className="max-w-3xl text-3xl italic text-foreground md:text-5xl">
               Evaluate a decision against your actual life context
             </CardTitle>
             <CardDescription className="max-w-2xl text-sm leading-6">
-              ClearChoice does not tell you what to do. It evaluates likely tradeoffs, fragility, and timing using the life model you have already built.
+              ClearChoice does not tell you what to do. It evaluates tradeoffs, fragility, and timing using the life model you have already built.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
@@ -273,7 +273,7 @@ export function DecisionWorkbench() {
               </div>
             ) : null}
 
-            <div className="flex gap-3">
+            <div className="flex flex-col gap-3 sm:flex-row">
               <Button
                 type="button"
                 size="lg"
@@ -292,7 +292,7 @@ export function DecisionWorkbench() {
       <aside className="space-y-6">
         <Card className="border-none bg-card/70">
           <CardHeader>
-            <CardTitle className="text-2xl italic">What you will get</CardTitle>
+            <CardTitle className="text-xl italic md:text-2xl">What you will get</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm leading-6 text-muted-foreground">
             <p>A net assessment that separates upside from timing risk.</p>
@@ -303,7 +303,7 @@ export function DecisionWorkbench() {
 
         <Card className="border-none bg-card/70">
           <CardHeader>
-            <CardTitle className="text-2xl italic">What this is not</CardTitle>
+            <CardTitle className="text-xl italic md:text-2xl">What this is not</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm leading-6 text-muted-foreground">
             <p>Not therapy.</p>
