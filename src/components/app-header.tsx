@@ -16,10 +16,9 @@ const publicLinks = [
 ]
 
 const appLinks = [
-  { href: "/dashboard", label: "Dashboard" },
+  { href: "/dashboard", label: "Overview" },
   { href: "/decisions/new", label: "Evaluate" },
   { href: "/history", label: "History" },
-  { href: "/settings", label: "Privacy" },
 ]
 
 function getInitials(name?: string | null) {
@@ -50,7 +49,7 @@ export function AppHeader({
             </div>
             <div>
               <div className="text-sm tracking-[0.22em] uppercase text-muted-foreground">
-                Private Decision Lab
+                Decision layer
               </div>
               <div className="text-xl italic tracking-tight text-foreground">ClearChoice</div>
             </div>

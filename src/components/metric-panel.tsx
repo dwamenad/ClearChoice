@@ -32,7 +32,7 @@ export function MetricPanel({
       <div className="mt-4 h-2 overflow-hidden rounded-full bg-muted">
         <div className="h-full rounded-full bg-primary" style={{ width: `${value}%` }} />
       </div>
-      <p className="mt-4 text-sm leading-6 text-muted-foreground">{description}</p>
+      <p className="mt-3 text-sm leading-6 text-muted-foreground">{description}</p>
     </div>
   )
 }
