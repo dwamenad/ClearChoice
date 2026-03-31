@@ -1,7 +1,9 @@
 import Link from "next/link"
-import { BellIcon, LockKeyholeIcon } from "lucide-react"
+import { LockKeyholeIcon } from "lucide-react"
 
+import { PwaInstallButton } from "@/components/pwa-install-button"
 import { Button } from "@/components/ui/button"
+import { appHeaderLinks } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
 
 type AppHeaderProps = {
@@ -13,12 +15,6 @@ type AppHeaderProps = {
 const publicLinks = [
   { href: "/", label: "Product" },
   { href: "/login", label: "Log in" },
-]
-
-const appLinks = [
-  { href: "/dashboard", label: "Overview" },
-  { href: "/decisions/new", label: "Evaluate" },
-  { href: "/history", label: "History" },
 ]
 
 function getInitials(name?: string | null) {
@@ -37,21 +33,23 @@ export function AppHeader({
   authenticated = false,
   userName,
 }: AppHeaderProps) {
-  const links = authenticated ? appLinks : publicLinks
+  const links = authenticated ? appHeaderLinks : publicLinks
 
   return (
-    <header className="sticky top-0 z-50 border-b ambient-line bg-background/90 backdrop-blur-xl">
-      <div className="mx-auto flex h-[4.5rem] w-full max-w-7xl items-center justify-between gap-6 px-5 md:px-8">
-        <div className="flex items-center gap-8">
+    <header className="sticky top-0 z-50 border-b ambient-line bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
+      <div className="mx-auto flex h-[4.5rem] w-full max-w-7xl items-center justify-between gap-4 px-4 md:px-8">
+        <div className="flex min-w-0 items-center gap-4 md:gap-8">
           <Link href={authenticated ? "/dashboard" : "/"} className="flex items-center gap-3">
             <div className="flex size-9 items-center justify-center rounded-2xl bg-primary text-sm font-semibold text-primary-foreground">
               C
             </div>
-            <div>
-              <div className="text-sm tracking-[0.22em] uppercase text-muted-foreground">
+            <div className="min-w-0">
+              <div className="truncate text-[11px] tracking-[0.2em] uppercase text-muted-foreground md:text-sm">
                 Decision layer
               </div>
-              <div className="text-xl italic tracking-tight text-foreground">ClearChoice</div>
+              <div className="truncate text-lg italic tracking-tight text-foreground md:text-xl">
+                ClearChoice
+              </div>
             </div>
           </Link>
 
@@ -76,12 +74,10 @@ export function AppHeader({
         </div>
 
         <div className="flex items-center gap-3">
+          <PwaInstallButton className="px-2 sm:px-3" />
           {authenticated ? (
             <>
-              <Button variant="ghost" size="icon-sm" className="rounded-full">
-                <BellIcon />
-              </Button>
-              <div className="flex items-center gap-3 rounded-full border ambient-line bg-card px-2.5 py-1.5">
+              <div className="flex items-center gap-2 rounded-full border ambient-line bg-card px-2 py-1.5 md:px-2.5">
                 <div className="flex size-8 items-center justify-center rounded-full bg-primary/16 text-xs font-semibold text-primary">
                   {getInitials(userName)}
                 </div>
@@ -95,15 +91,16 @@ export function AppHeader({
             </>
           ) : (
             <>
-              <Link href="/login">
+              <Link href="/login" className="hidden sm:block">
                 <Button variant="ghost" size="sm">
                   Log in
                 </Button>
               </Link>
               <Link href="/signup">
-                <Button size="sm" className="rounded-full">
+                <Button size="sm" className="rounded-full px-3 sm:px-4">
                   <LockKeyholeIcon />
-                  Create account
+                  <span className="hidden sm:inline">Create account</span>
+                  <span className="sm:hidden">Sign up</span>
                 </Button>
               </Link>
             </>
