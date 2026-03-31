@@ -10,14 +10,17 @@ This is intentionally not a budgeting app, not a journal, and not a chat-first a
 
 - Email/password authentication with salted password hashing and DB-backed sessions
 - Optional Google OAuth sign-in using the same session layer
+- Installable mobile PWA with app manifest, offline fallback, and install prompt support
 - Multi-step onboarding flow for building the initial life model
 - Life model dashboard with:
   - Life Stability Score
   - Adaptive Capacity Score
   - domain summaries
   - model confidence / recency
+  - stale-area refresh prompts
   - recent updates
   - recent decisions
+- Direct profile editing flow for refreshing the structured life model after onboarding
 - Natural-language update flow with structured interpretation preview and explicit confirmation
 - Decision evaluation flow with:
   - net assessment
@@ -27,6 +30,7 @@ This is intentionally not a budgeting app, not a journal, and not a chat-first a
   - what the user may be underestimating
   - safer conditions
   - questions to answer before acting
+- Scenario simulator on decision detail pages for stress-testing saved decisions against alternate conditions
 - Decision detail page with transparent factors, facts vs inferences, and outcome reflection
 - History page for prior decisions and life updates
 - Settings/privacy page with deletion and reset controls
@@ -48,6 +52,7 @@ This is intentionally not a budgeting app, not a journal, and not a chat-first a
 - `/login`
 - `/signup`
 - `/onboarding`
+- `/profile/edit`
 - `/dashboard`
 - `/updates/new`
 - `/decisions/new`
@@ -125,6 +130,17 @@ npm run prisma:generate
 npm run db:push
 npm run db:seed
 ```
+
+## Mobile app behavior
+
+ClearChoice now includes a PWA layer for mobile:
+
+- installable on supported browsers
+- standalone app shell on phones
+- home screen icon support
+- offline fallback page if navigation fails without a connection
+
+On iPhone or iPad, use Safari's `Share` menu and choose `Add to Home Screen`.
 
 ## Architecture notes
 
