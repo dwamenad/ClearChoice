@@ -3,7 +3,13 @@
 import { z } from "zod"
 import { redirect } from "next/navigation"
 
-import { clearSession, createSession, hashPassword, verifyPassword } from "@/lib/server/auth"
+import {
+  clearSession,
+  createSession,
+  getPostAuthRedirectPath,
+  hashPassword,
+  verifyPassword,
+} from "@/lib/server/auth"
 import { prisma } from "@/lib/server/prisma"
 
 export type AuthActionState = {
@@ -54,7 +60,7 @@ export async function signupAction(
   })
 
   await createSession(user.id)
-  redirect("/onboarding")
+  redirect(await getPostAuthRedirectPath(user.id))
 }
 
 export async function loginAction(
@@ -82,13 +88,17 @@ export async function loginAction(
     return { error: "No account found for that email." }
   }
 
+  if (!user.passwordHash) {
+    return { error: "This account uses Google sign-in. Continue with Google instead." }
+  }
+
   const isValid = await verifyPassword(parsed.data.password, user.passwordHash)
   if (!isValid) {
     return { error: "Incorrect password." }
   }
 
   await createSession(user.id)
-  redirect("/dashboard")
+  redirect(await getPostAuthRedirectPath(user.id))
 }
 
 export async function logoutAction() {

@@ -1,5 +1,3 @@
-"use server"
-
 import { createHash, randomBytes, scrypt as scryptCallback, timingSafeEqual } from "node:crypto"
 import { promisify } from "node:util"
 import { cookies } from "next/headers"
@@ -25,6 +23,16 @@ function hashToken(token: string) {
   return createHash("sha256").update(token).digest("hex")
 }
 
+export async function getPostAuthRedirectPath(userId: string) {
+  const db = ensureDatabase()
+  const profile = await db.lifeProfile.findUnique({
+    where: { userId },
+    select: { onboardingCompletedAt: true },
+  })
+
+  return profile?.onboardingCompletedAt ? "/dashboard" : "/onboarding"
+}
+
 export async function hashPassword(password: string) {
   const salt = randomBytes(16).toString("hex")
   const key = (await scrypt(password, salt, 64)) as Buffer
@@ -41,7 +49,21 @@ export async function verifyPassword(password: string, storedHash: string) {
   return timingSafeEqual(Buffer.from(derivedKey, "hex"), key)
 }
 
-export async function createSession(userId: string) {
+export function getSessionCookieName() {
+  return SESSION_COOKIE
+}
+
+export function getSessionCookieOptions(expiresAt: Date) {
+  return {
+    httpOnly: true,
+    sameSite: "lax" as const,
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    expires: expiresAt,
+  }
+}
+
+export async function createSessionRecord(userId: string) {
   const db = ensureDatabase()
   const token = randomBytes(32).toString("hex")
   const tokenHash = hashToken(token)
@@ -55,14 +77,13 @@ export async function createSession(userId: string) {
     },
   })
 
+  return { token, expiresAt }
+}
+
+export async function createSession(userId: string) {
+  const { token, expiresAt } = await createSessionRecord(userId)
   const cookieStore = await cookies()
-  cookieStore.set(SESSION_COOKIE, token, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    expires: expiresAt,
-  })
+  cookieStore.set(SESSION_COOKIE, token, getSessionCookieOptions(expiresAt))
 }
 
 export async function clearSession() {
