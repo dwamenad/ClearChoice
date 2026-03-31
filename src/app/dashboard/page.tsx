@@ -30,25 +30,19 @@ export default async function DashboardPage() {
       <div className="space-y-10">
         <header className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_20rem]">
           <div className="space-y-5">
-            <div className="text-xs tracking-[0.22em] uppercase text-muted-foreground">
-              Life model dashboard
-            </div>
+            <div className="text-xs tracking-[0.22em] uppercase text-muted-foreground">Dashboard</div>
             <h1 className="max-w-4xl text-5xl italic leading-[1.02] tracking-tight text-foreground md:text-6xl">
-              Current model of {profile.displayName || user.name || "your life"}.
+              Current model.
             </h1>
             <p className="max-w-3xl text-base leading-8 text-muted-foreground">
-              This is the current system that future choices will hit. Use it to see where the structure is stable, where it is exposed, and which facts may need refreshing.
+              A compact view of stability, capacity, and stale areas.
             </p>
           </div>
           <Card className="border-none bg-card/80 px-1 py-2 surface-shadow">
             <CardHeader>
-              <div className="text-xs tracking-[0.18em] uppercase text-muted-foreground">
-                Model confidence
-              </div>
+              <div className="text-xs tracking-[0.18em] uppercase text-muted-foreground">Model confidence</div>
               <CardTitle className="text-4xl italic text-foreground">{confidence}</CardTitle>
-              <CardDescription className="text-sm leading-6">
-                Based on completeness and recency. Stale or missing categories reduce how forcefully future recommendations should be trusted.
-              </CardDescription>
+              <CardDescription className="text-sm leading-6">Recency and completeness.</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="h-2 overflow-hidden rounded-full bg-muted">
@@ -62,19 +56,17 @@ export default async function DashboardPage() {
           <MetricPanel
             label="Life Stability Score"
             value={lifeScores.lifeStabilityScore}
-            description="How structurally stable your life currently is across money, work, support, strain, and routine."
+            description="Current structural steadiness."
             tone={lifeScores.lifeStabilityScore >= 70 ? "good" : lifeScores.lifeStabilityScore >= 50 ? "warn" : "risk"}
           />
           <MetricPanel
             label="Adaptive Capacity Score"
             value={lifeScores.adaptiveCapacityScore}
-            description="How much change your current system can absorb before routine, energy, or buffers start to fail."
+            description="Current room for change."
             tone={lifeScores.adaptiveCapacityScore >= 70 ? "good" : lifeScores.adaptiveCapacityScore >= 50 ? "warn" : "risk"}
           />
           <div className="rounded-[1.5rem] border ambient-line bg-card/80 p-5">
-            <div className="text-xs tracking-[0.18em] uppercase text-muted-foreground">
-              Activity snapshot
-            </div>
+            <div className="text-xs tracking-[0.18em] uppercase text-muted-foreground">Recent activity</div>
             <div className="mt-4 grid gap-3">
               <div className="rounded-[1rem] bg-muted/50 px-4 py-3">
                 <div className="text-xs text-muted-foreground">Recent updates</div>
@@ -89,17 +81,15 @@ export default async function DashboardPage() {
         </section>
 
         <section className="grid gap-5 xl:grid-cols-2">
-          <DriverList title="What is driving stability" drivers={lifeScores.lifeStabilityDrivers} />
-          <DriverList title="What is driving adaptive capacity" drivers={lifeScores.adaptiveCapacityDrivers} />
+          <DriverList title="Stability drivers" drivers={lifeScores.lifeStabilityDrivers} />
+          <DriverList title="Capacity drivers" drivers={lifeScores.adaptiveCapacityDrivers} />
         </section>
 
         <section className="space-y-5">
           <div className="flex items-center justify-between gap-4">
             <div>
-              <div className="text-xs tracking-[0.18em] uppercase text-muted-foreground">
-                Domain summaries
-              </div>
-              <h2 className="mt-2 text-3xl italic text-foreground">Current system by domain</h2>
+              <div className="text-xs tracking-[0.18em] uppercase text-muted-foreground">Domains</div>
+              <h2 className="mt-2 text-3xl italic text-foreground">Current state</h2>
             </div>
             <Link href="/updates/new">
               <Button variant="outline" className="rounded-full">
@@ -143,19 +133,17 @@ export default async function DashboardPage() {
         </section>
 
         <section className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-          <Card className="border-none bg-card/70">
-            <CardHeader>
-              <div className="flex items-center justify-between gap-4">
-                <div>
-                  <div className="text-xs tracking-[0.18em] uppercase text-muted-foreground">
-                    Recent updates
+            <Card className="border-none bg-card/70">
+              <CardHeader>
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <div className="text-xs tracking-[0.18em] uppercase text-muted-foreground">
+                      Recent updates
+                    </div>
+                    <CardTitle className="mt-2 text-3xl italic text-foreground">What changed</CardTitle>
                   </div>
-                  <CardTitle className="mt-2 text-3xl italic text-foreground">
-                    What changed recently
-                  </CardTitle>
-                </div>
-                <Link href="/updates/new" className="text-sm text-primary transition hover:text-primary/80">
-                  Add update
+                  <Link href="/updates/new" className="text-sm text-primary transition hover:text-primary/80">
+                    Add update
                 </Link>
               </div>
             </CardHeader>
@@ -175,7 +163,7 @@ export default async function DashboardPage() {
                 ))
               ) : (
                 <div className="rounded-[1rem] bg-muted/40 px-4 py-4 text-sm text-muted-foreground">
-                  No updates yet. Add one when something real changes.
+                  No updates yet.
                 </div>
               )}
             </CardContent>
@@ -185,12 +173,8 @@ export default async function DashboardPage() {
             <CardHeader>
               <div className="flex items-center justify-between gap-4">
                 <div>
-                  <div className="text-xs tracking-[0.18em] uppercase text-muted-foreground">
-                    Recent decisions
-                  </div>
-                  <CardTitle className="mt-2 text-3xl italic text-foreground">
-                    Evaluations run against this model
-                  </CardTitle>
+                  <div className="text-xs tracking-[0.18em] uppercase text-muted-foreground">Recent decisions</div>
+                  <CardTitle className="mt-2 text-3xl italic text-foreground">Evaluations</CardTitle>
                 </div>
                 <Link href="/decisions/new" className="text-sm text-primary transition hover:text-primary/80">
                   New evaluation
@@ -224,7 +208,7 @@ export default async function DashboardPage() {
                 ))
               ) : (
                 <div className="rounded-[1rem] bg-muted/40 px-4 py-4 text-sm text-muted-foreground">
-                  No decisions evaluated yet. Run your first one when you are ready.
+                  No decisions yet.
                 </div>
               )}
             </CardContent>
