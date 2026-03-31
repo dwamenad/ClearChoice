@@ -12,6 +12,7 @@ import {
   debtRangeLabels,
 } from "@/lib/clearchoice/catalog"
 import { defaultOnboardingInput, type OnboardingInput } from "@/lib/clearchoice/schemas"
+import type { ScoringProfileLike } from "@/lib/clearchoice/scoring"
 
 export const lifeProfileInclude = {
   workProfile: true,
@@ -128,6 +129,14 @@ export function getDomainSummaries(profile: LifeProfileRecord) {
   ]
 }
 
+export const domainStepMap = {
+  "Work and career": "work",
+  Finances: "finance",
+  "Relationships and family": "relationships",
+  "Health and routine": "health",
+  "Goals and values": "goals",
+} as const
+
 export function getLatestProfileTimestamp(profile: LifeProfileRecord) {
   const timestamps = [
     profile.updatedAt,
@@ -200,6 +209,47 @@ export function buildLifeSnapshot(profile: LifeProfileRecord) {
       detectedDomains: update.detectedDomains,
       createdAt: update.createdAt,
     })),
+  }
+}
+
+export function toScoringContextFromSnapshot(
+  snapshotJson: unknown,
+  scoreJson?: unknown,
+): ScoringProfileLike | null {
+  if (!snapshotJson || typeof snapshotJson !== "object") {
+    return null
+  }
+
+  const snapshot = snapshotJson as Record<string, unknown>
+  const scores =
+    scoreJson && typeof scoreJson === "object"
+      ? (scoreJson as Record<string, unknown>)
+      : null
+
+  return {
+    modelConfidenceScore:
+      typeof scores?.modelConfidenceScore === "number" ? scores.modelConfidenceScore : null,
+    workProfile:
+      snapshot.workProfile && typeof snapshot.workProfile === "object"
+        ? (snapshot.workProfile as ScoringProfileLike["workProfile"])
+        : null,
+    financeProfile:
+      snapshot.financeProfile && typeof snapshot.financeProfile === "object"
+        ? (snapshot.financeProfile as ScoringProfileLike["financeProfile"])
+        : null,
+    relationshipProfile:
+      snapshot.relationshipProfile && typeof snapshot.relationshipProfile === "object"
+        ? (snapshot.relationshipProfile as ScoringProfileLike["relationshipProfile"])
+        : null,
+    healthRoutineProfile:
+      snapshot.healthRoutineProfile && typeof snapshot.healthRoutineProfile === "object"
+        ? (snapshot.healthRoutineProfile as ScoringProfileLike["healthRoutineProfile"])
+        : null,
+    goalProfile:
+      snapshot.goalProfile && typeof snapshot.goalProfile === "object"
+        ? (snapshot.goalProfile as ScoringProfileLike["goalProfile"])
+        : null,
+    updates: Array.isArray(snapshot.latestUpdates) ? snapshot.latestUpdates : [],
   }
 }
 
