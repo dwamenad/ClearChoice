@@ -5,10 +5,11 @@ import { ArrowLeftIcon, ArrowRightIcon } from "lucide-react"
 import { DriverList } from "@/components/driver-list"
 import { MetricPanel } from "@/components/metric-panel"
 import { OutcomeReflectionForm } from "@/components/outcome-reflection-form"
+import { ScenarioSimulator } from "@/components/scenario-simulator"
 import { WorkspaceShell } from "@/components/workspace-shell"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { listDecisionDomains } from "@/lib/clearchoice/profile"
+import { listDecisionDomains, toScoringContextFromSnapshot } from "@/lib/clearchoice/profile"
 import { getDecisionForUser, requireLifeProfileForUser } from "@/lib/server/clearchoice-data"
 import { requireUser } from "@/lib/server/auth"
 import type { ScoreDriver } from "@/lib/clearchoice/scoring"
@@ -59,6 +60,9 @@ export default async function DecisionDetailPage({
   const inferredSignals = Array.isArray(decision.analysis.inferredSignals)
     ? decision.analysis.inferredSignals.map(String)
     : []
+  const simulationProfile = decision.snapshot
+    ? toScoringContextFromSnapshot(decision.snapshot.snapshotJson, decision.snapshot.scoreJson)
+    : null
   const scoreDrivers =
     typeof decision.scoreBreakdown.drivers === "object" && decision.scoreBreakdown.drivers
       ? (decision.scoreBreakdown.drivers as {
@@ -72,7 +76,7 @@ export default async function DecisionDetailPage({
       <div className="space-y-10">
         <div className="flex flex-wrap items-center gap-4">
           <Link href="/history">
-            <Button variant="ghost" className="rounded-full">
+            <Button variant="ghost" className="rounded-full px-3">
               <ArrowLeftIcon />
               Back to history
             </Button>
@@ -82,15 +86,15 @@ export default async function DecisionDetailPage({
           </div>
         </div>
 
-        <header className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_19rem]">
+        <header className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_19rem] xl:gap-8">
           <div className="space-y-5">
             <div className="text-xs tracking-[0.22em] uppercase text-muted-foreground">
               Decision analysis
             </div>
-            <h1 className="max-w-4xl text-5xl italic leading-[1.02] tracking-tight text-foreground md:text-6xl">
+            <h1 className="max-w-4xl text-4xl italic leading-[1.04] tracking-tight text-foreground md:text-6xl">
               {decision.title}
             </h1>
-            <p className="max-w-3xl text-base leading-8 text-muted-foreground">
+            <p className="max-w-3xl text-sm leading-7 text-muted-foreground md:text-base md:leading-8">
               {decision.description}
             </p>
           </div>
@@ -99,7 +103,7 @@ export default async function DecisionDetailPage({
               <div className="text-xs tracking-[0.18em] uppercase text-muted-foreground">
                 Net assessment
               </div>
-              <CardTitle className="text-3xl italic text-foreground">
+              <CardTitle className="text-2xl italic text-foreground md:text-3xl">
                 {decision.analysis.netAssessment}
               </CardTitle>
               <CardDescription className="text-sm leading-6">
@@ -109,7 +113,7 @@ export default async function DecisionDetailPage({
           </Card>
         </header>
 
-        <section className="grid gap-5 lg:grid-cols-4">
+        <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
           <MetricPanel
             label="Life Stability"
             value={decision.scoreBreakdown.lifeStabilityScore}
@@ -136,10 +140,34 @@ export default async function DecisionDetailPage({
           />
         </section>
 
+        {simulationProfile ? (
+          <ScenarioSimulator
+            profile={simulationProfile}
+            decisionInput={{
+              title: decision.title,
+              description: decision.description,
+              pros: decision.pros,
+              cons: decision.cons,
+              timeframe: decision.timeframe,
+              urgency: decision.urgency,
+              domainTags: decision.domainTags,
+              userNotes: decision.userNotes,
+            }}
+            baseline={{
+              netAssessment: decision.analysis.netAssessment,
+              summary: decision.analysis.summary,
+              lifeStabilityScore: decision.scoreBreakdown.lifeStabilityScore,
+              adaptiveCapacityScore: decision.scoreBreakdown.adaptiveCapacityScore,
+              decisionFragilityScore: decision.scoreBreakdown.decisionFragilityScore,
+              goalAlignmentScore: decision.scoreBreakdown.goalAlignmentScore ?? 50,
+            }}
+          />
+        ) : null}
+
         <section className="grid gap-5 xl:grid-cols-3">
-          <Card className="border-none bg-card/70 xl:col-span-2">
+            <Card className="border-none bg-card/70 xl:col-span-2">
             <CardHeader>
-              <CardTitle className="text-3xl italic text-foreground">
+              <CardTitle className="text-2xl italic text-foreground md:text-3xl">
                 Domain-by-domain consequence breakdown
               </CardTitle>
             </CardHeader>
@@ -177,7 +205,7 @@ export default async function DecisionDetailPage({
         <section className="grid gap-5 xl:grid-cols-2">
           <Card className="border-none bg-card/70">
             <CardHeader>
-              <CardTitle className="text-2xl italic">Questions to answer before acting</CardTitle>
+              <CardTitle className="text-xl italic md:text-2xl">Questions to answer before acting</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3 text-sm leading-7 text-muted-foreground">
               {decision.analysis.questionsToAnswer.map((item) => (
@@ -189,7 +217,7 @@ export default async function DecisionDetailPage({
           </Card>
           <Card className="border-none bg-card/70">
             <CardHeader>
-              <CardTitle className="text-2xl italic">Why the engine said this</CardTitle>
+              <CardTitle className="text-xl italic md:text-2xl">Why the engine said this</CardTitle>
               <CardDescription>
                 Facts are inputs from your life model. Inferences are model judgments made from those facts. Uncertainty is called out separately.
               </CardDescription>
@@ -230,13 +258,13 @@ export default async function DecisionDetailPage({
 
         <div className="flex flex-wrap gap-3">
           <Link href="/decisions/new">
-            <Button className="rounded-full">
+            <Button className="w-full rounded-full sm:w-auto">
               Evaluate another decision
               <ArrowRightIcon />
             </Button>
           </Link>
           <Link href="/updates/new">
-            <Button variant="outline" className="rounded-full">
+            <Button variant="outline" className="w-full rounded-full sm:w-auto">
               Refresh the life model first
             </Button>
           </Link>
