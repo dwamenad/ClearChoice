@@ -21,16 +21,16 @@ export default async function HomePage() {
 
       <main>
         <section className="hero-glow border-b ambient-line">
-          <div className="mx-auto grid min-h-[calc(100svh-4.5rem)] w-full max-w-7xl items-center gap-14 px-5 py-20 md:px-8 lg:grid-cols-[1.05fr_0.95fr]">
-            <div className="space-y-8 fade-up">
+          <div className="mx-auto grid min-h-[calc(100svh-4.5rem)] w-full max-w-7xl items-center gap-10 px-4 py-16 md:px-8 md:py-20 lg:grid-cols-[1.05fr_0.95fr] lg:gap-14">
+            <div className="space-y-7 fade-up">
               <div className="inline-flex items-center gap-2 rounded-full border ambient-line bg-card/70 px-4 py-2 text-xs tracking-[0.22em] uppercase text-muted-foreground">
                 Personal risk evaluator
               </div>
-              <div className="space-y-6">
-                <h1 className="max-w-4xl text-balance text-6xl italic leading-[0.94] tracking-tight text-foreground md:text-8xl">
+              <div className="space-y-5">
+                <h1 className="max-w-4xl text-balance text-4xl italic leading-[0.98] tracking-tight text-foreground sm:text-5xl md:text-7xl lg:text-8xl">
                   Model your life. Evaluate decisions in context.
                 </h1>
-                <p className="max-w-2xl text-lg leading-8 text-muted-foreground md:text-xl">
+                <p className="max-w-2xl text-base leading-7 text-muted-foreground md:text-xl md:leading-8">
                   A private decision layer for work, money, relationships, health, and goals.
                 </p>
               </div>
@@ -53,29 +53,29 @@ export default async function HomePage() {
             </div>
 
             <div className="fade-up">
-              <div className="glass-panel surface-shadow rounded-[2rem] border ambient-line p-6 md:p-8">
-                <div className="grid gap-4 md:grid-cols-2">
-                  <div className="rounded-[1.5rem] bg-card/80 p-5">
+              <div className="glass-panel surface-shadow rounded-[1.5rem] border ambient-line p-4 sm:p-5 md:rounded-[2rem] md:p-8">
+                <div className="grid gap-3 sm:gap-4 md:grid-cols-2">
+                  <div className="rounded-[1.25rem] bg-card/80 p-4 md:rounded-[1.5rem] md:p-5">
                     <div className="text-xs tracking-[0.18em] uppercase text-muted-foreground">
                       Life stability
                     </div>
-                    <div className="mt-3 font-heading text-5xl italic text-foreground">72</div>
-                    <p className="mt-4 text-sm leading-6 text-muted-foreground">Stable, but not loose.</p>
+                    <div className="mt-3 font-heading text-4xl italic text-foreground md:text-5xl">72</div>
+                    <p className="mt-3 text-sm leading-6 text-muted-foreground">Stable, but not loose.</p>
                   </div>
-                  <div className="rounded-[1.5rem] bg-card/80 p-5">
+                  <div className="rounded-[1.25rem] bg-card/80 p-4 md:rounded-[1.5rem] md:p-5">
                     <div className="text-xs tracking-[0.18em] uppercase text-muted-foreground">
                       Adaptive capacity
                     </div>
-                    <div className="mt-3 font-heading text-5xl italic text-foreground">64</div>
-                    <p className="mt-4 text-sm leading-6 text-muted-foreground">Change is possible, but capacity is mixed.</p>
+                    <div className="mt-3 font-heading text-4xl italic text-foreground md:text-5xl">64</div>
+                    <p className="mt-3 text-sm leading-6 text-muted-foreground">Change is possible, but capacity is mixed.</p>
                   </div>
-                  <div className="rounded-[1.5rem] bg-card/80 p-5 md:col-span-2">
+                  <div className="rounded-[1.25rem] bg-card/80 p-4 md:col-span-2 md:rounded-[1.5rem] md:p-5">
                     <div className="flex items-start justify-between gap-4">
                       <div>
                         <div className="text-xs tracking-[0.18em] uppercase text-muted-foreground">
                           Decision preview
                         </div>
-                        <div className="mt-2 text-3xl italic text-foreground">
+                        <div className="mt-2 text-2xl italic text-foreground md:text-3xl">
                           Good long-term move, poor timing
                         </div>
                       </div>
@@ -91,7 +91,7 @@ export default async function HomePage() {
           </div>
         </section>
 
-        <section className="mx-auto w-full max-w-7xl px-5 py-20 md:px-8">
+        <section className="mx-auto w-full max-w-7xl px-4 py-16 md:px-8 md:py-20">
           <div className="grid gap-8 md:grid-cols-3">
             {[
               {
@@ -112,7 +112,7 @@ export default async function HomePage() {
             ].map((item) => (
               <div key={item.title} className="space-y-4 border-t ambient-line pt-5">
                 <item.icon className="size-5 text-primary" />
-                <h2 className="text-2xl italic text-foreground">{item.title}</h2>
+                <h2 className="text-xl italic text-foreground md:text-2xl">{item.title}</h2>
                 <p className="text-sm leading-7 text-muted-foreground">{item.copy}</p>
               </div>
             ))}
@@ -120,10 +120,10 @@ export default async function HomePage() {
         </section>
 
         <section className="border-y ambient-line bg-card/40">
-          <div className="mx-auto grid w-full max-w-7xl gap-6 px-5 py-20 md:px-8 lg:grid-cols-3">
+          <div className="mx-auto grid w-full max-w-7xl gap-4 px-4 py-16 md:px-8 md:py-20 lg:grid-cols-3 lg:gap-6">
             <Card className="border-none bg-card/75">
               <CardHeader>
-                <CardTitle className="text-2xl italic">What improves</CardTitle>
+                <CardTitle className="text-xl italic md:text-2xl">What improves</CardTitle>
               </CardHeader>
               <CardContent className="text-sm leading-7 text-muted-foreground">
                 Surfaces real upside.
@@ -131,7 +131,7 @@ export default async function HomePage() {
             </Card>
             <Card className="border-none bg-card/75">
               <CardHeader>
-                <CardTitle className="text-2xl italic">What becomes fragile</CardTitle>
+                <CardTitle className="text-xl italic md:text-2xl">What becomes fragile</CardTitle>
               </CardHeader>
               <CardContent className="text-sm leading-7 text-muted-foreground">
                 Flags what the decision would strain.
@@ -139,7 +139,7 @@ export default async function HomePage() {
             </Card>
             <Card className="border-none bg-card/75">
               <CardHeader>
-                <CardTitle className="text-2xl italic">Why it says that</CardTitle>
+                <CardTitle className="text-xl italic md:text-2xl">Why it says that</CardTitle>
               </CardHeader>
               <CardContent className="text-sm leading-7 text-muted-foreground">
                 Keeps the reasoning visible.
@@ -148,13 +148,13 @@ export default async function HomePage() {
           </div>
         </section>
 
-        <section className="mx-auto w-full max-w-7xl px-5 py-20 md:px-8">
+        <section className="mx-auto w-full max-w-7xl px-4 py-16 md:px-8 md:py-20">
           <div className="grid gap-10 lg:grid-cols-[1fr_0.95fr]">
             <div className="space-y-5">
               <div className="text-xs tracking-[0.2em] uppercase text-muted-foreground">
                 Privacy posture
               </div>
-              <h2 className="max-w-2xl text-5xl italic leading-tight text-foreground">
+              <h2 className="max-w-2xl text-3xl italic leading-tight text-foreground md:text-5xl">
                 Built for sensitive context.
               </h2>
               <p className="max-w-2xl text-base leading-8 text-muted-foreground">
