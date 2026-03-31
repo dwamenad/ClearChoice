@@ -145,13 +145,23 @@ const steps = [
   },
 ] as const
 
+type StepId = (typeof steps)[number]["id"]
+
 export function OnboardingWizard({
   initialValue = defaultOnboardingInput,
+  mode = "onboarding",
+  initialStepId,
 }: {
   initialValue?: OnboardingInput
+  mode?: "onboarding" | "edit"
+  initialStepId?: StepId
 }) {
   const router = useRouter()
-  const [stepIndex, setStepIndex] = useState(0)
+  const startingIndex = Math.max(
+    0,
+    steps.findIndex((step) => step.id === initialStepId),
+  )
+  const [stepIndex, setStepIndex] = useState(startingIndex)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [input, setInput] = useState<OnboardingInput>(initialValue)
@@ -215,18 +225,20 @@ export function OnboardingWizard({
   }
 
   return (
-    <div className="grid gap-8 xl:grid-cols-[19rem_minmax(0,1fr)]">
-      <aside className="space-y-6">
+    <div className="grid gap-6 xl:grid-cols-[19rem_minmax(0,1fr)] xl:gap-8">
+      <aside className="space-y-4 xl:space-y-6">
         <Card className="border-none bg-card/70 px-1 py-2 surface-shadow">
-          <CardHeader>
+          <CardHeader className="space-y-3 pb-2">
             <div className="text-xs tracking-[0.2em] uppercase text-muted-foreground">
-              Onboarding progress
+              {mode === "edit" ? "Profile refresh" : "Onboarding progress"}
             </div>
-            <CardTitle className="text-3xl italic text-foreground">
-              Build the initial life model
+            <CardTitle className="text-2xl italic text-foreground md:text-3xl">
+              {mode === "edit" ? "Edit the life model" : "Build the initial life model"}
             </CardTitle>
             <CardDescription className="text-sm leading-6">
-              This is intentionally structured, but it should feel paced. You can refine it later with updates.
+              {mode === "edit"
+                ? "Make direct structural changes when a domain needs a fuller pass."
+                : "Move one domain at a time. You can refine the model later."}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-5">
@@ -241,7 +253,7 @@ export function OnboardingWizard({
                 Step {stepIndex + 1} of {steps.length}
               </div>
             </div>
-            <div className="space-y-2">
+            <div className="flex gap-2 overflow-x-auto pb-1 md:block md:space-y-2">
               {steps.map((step, index) => {
                 const active = index === stepIndex
                 const complete = index < stepIndex
@@ -251,7 +263,7 @@ export function OnboardingWizard({
                     type="button"
                     onClick={() => setStepIndex(index)}
                     className={cn(
-                      "flex w-full items-start gap-3 rounded-2xl px-3 py-3 text-left transition",
+                      "flex min-w-[13rem] flex-1 items-start gap-3 rounded-2xl px-3 py-3 text-left transition md:min-w-0 md:w-full",
                       active
                         ? "bg-primary/12 text-foreground accent-ring"
                         : "hover:bg-muted/70",
@@ -271,7 +283,9 @@ export function OnboardingWizard({
                     </div>
                     <div>
                       <div className="text-sm text-foreground">{step.title}</div>
-                      <div className="text-xs leading-5 text-muted-foreground">{step.description}</div>
+                      <div className="hidden text-xs leading-5 text-muted-foreground md:block">
+                        {step.description}
+                      </div>
                     </div>
                   </button>
                 )
@@ -297,16 +311,16 @@ export function OnboardingWizard({
           <div className="text-xs tracking-[0.2em] uppercase text-muted-foreground">
             Current step
           </div>
-          <h1 className="max-w-3xl text-5xl italic leading-[1.02] tracking-tight text-foreground md:text-6xl">
+          <h1 className="max-w-3xl text-4xl italic leading-[1.04] tracking-tight text-foreground md:text-6xl">
             {currentStep.title}
           </h1>
-          <p className="max-w-2xl text-base leading-7 text-muted-foreground">
+          <p className="max-w-2xl text-sm leading-7 text-muted-foreground md:text-base">
             {currentStep.description}
           </p>
         </header>
 
         <Card className="border-none bg-card/80 px-1 py-2 surface-shadow">
-          <CardContent className="space-y-8 pt-6">
+          <CardContent className="space-y-6 pt-5 sm:space-y-8">
             {currentStep.id === "work" ? (
               <FieldGroup className="grid gap-5 md:grid-cols-2">
                 <Field className="md:col-span-2">
@@ -906,7 +920,9 @@ export function OnboardingWizard({
 
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="text-sm leading-6 text-muted-foreground">
-            ClearChoice never mutates your model without explicit input. You can edit any of this later.
+            {mode === "edit"
+              ? "Changes save back into the model directly. Use this for fuller profile refreshes."
+              : "ClearChoice never mutates your model without explicit input. You can edit any of this later."}
           </div>
           <div className="flex gap-3">
             <Button
@@ -940,7 +956,11 @@ export function OnboardingWizard({
                 disabled={pending}
                 onClick={handleSubmit}
               >
-                {pending ? "Saving model..." : "Save life model"}
+                {pending
+                  ? "Saving model..."
+                  : mode === "edit"
+                    ? "Save changes"
+                    : "Save life model"}
               </Button>
             )}
           </div>
