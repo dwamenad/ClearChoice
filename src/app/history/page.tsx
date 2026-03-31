@@ -21,18 +21,18 @@ export default async function HistoryPage() {
           <div className="text-xs tracking-[0.2em] uppercase text-muted-foreground">
             History
           </div>
-          <h1 className="max-w-3xl text-5xl italic leading-[1.02] tracking-tight text-foreground md:text-6xl">
+          <h1 className="max-w-3xl text-4xl italic leading-[1.04] tracking-tight text-foreground md:text-6xl">
             Past decisions and model updates.
           </h1>
-          <p className="max-w-3xl text-base leading-8 text-muted-foreground">
-            This is the running record of what the model knew, what it concluded, and how the context has changed over time.
+          <p className="max-w-3xl text-sm leading-7 text-muted-foreground md:text-base md:leading-8">
+            The running record of what the model knew, what it concluded, and what changed.
           </p>
         </header>
 
         <section className="grid gap-5 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
           <Card className="border-none bg-card/70">
             <CardHeader>
-              <CardTitle className="text-3xl italic text-foreground">Decision history</CardTitle>
+              <CardTitle className="text-2xl italic text-foreground md:text-3xl">Decision history</CardTitle>
               <CardDescription>Each record stores the analysis and the life snapshot used at the time.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
@@ -70,7 +70,7 @@ export default async function HistoryPage() {
 
           <Card className="border-none bg-card/70">
             <CardHeader>
-              <CardTitle className="text-3xl italic text-foreground">Life updates</CardTitle>
+              <CardTitle className="text-2xl italic text-foreground md:text-3xl">Life updates</CardTitle>
               <CardDescription>
                 Confirmed changes that modified the life model over time.
               </CardDescription>
@@ -99,10 +99,10 @@ export default async function HistoryPage() {
 
         <div className="flex flex-wrap gap-3">
           <Link href="/decisions/new">
-            <Button className="rounded-full">Evaluate a new decision</Button>
+            <Button className="w-full rounded-full sm:w-auto">Evaluate a new decision</Button>
           </Link>
           <Link href="/updates/new">
-            <Button variant="outline" className="rounded-full">
+            <Button variant="outline" className="w-full rounded-full sm:w-auto">
               Add a life update
             </Button>
           </Link>
