@@ -10,6 +10,27 @@ ClearChoice is a personal risk evaluator and decision-support web app. It builds
 
 The product is intentionally not a budgeting app, not a journal, and not a chat-first assistant. It is a private, structured decision layer with interpretable scoring and explicit uncertainty.
 
+## Screenshots
+
+<table>
+  <tr>
+    <td><img src="./docs/screenshots/web-home.png" alt="ClearChoice web landing page" /></td>
+    <td><img src="./docs/screenshots/web-login.png" alt="ClearChoice web login screen" /></td>
+  </tr>
+  <tr>
+    <td align="center"><em>Web landing</em></td>
+    <td align="center"><em>Web login</em></td>
+  </tr>
+  <tr>
+    <td><img src="./docs/screenshots/mobile-home.png" alt="ClearChoice mobile landing page" width="320" /></td>
+    <td><img src="./docs/screenshots/mobile-login.png" alt="ClearChoice mobile login screen" width="320" /></td>
+  </tr>
+  <tr>
+    <td align="center"><em>Mobile landing</em></td>
+    <td align="center"><em>Mobile login</em></td>
+  </tr>
+</table>
+
 ## Why use this tool
 
 - Evaluate choices against your actual life context, not isolated pros and cons.
