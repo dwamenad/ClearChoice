@@ -1,0 +1,247 @@
+import Link from "next/link"
+import { notFound } from "next/navigation"
+import { ArrowLeftIcon, ArrowRightIcon } from "lucide-react"
+
+import { DriverList } from "@/components/driver-list"
+import { MetricPanel } from "@/components/metric-panel"
+import { OutcomeReflectionForm } from "@/components/outcome-reflection-form"
+import { WorkspaceShell } from "@/components/workspace-shell"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { listDecisionDomains } from "@/lib/clearchoice/profile"
+import { getDecisionForUser, requireLifeProfileForUser } from "@/lib/server/clearchoice-data"
+import { requireUser } from "@/lib/server/auth"
+import type { ScoreDriver } from "@/lib/clearchoice/scoring"
+
+export const dynamic = "force-dynamic"
+
+function BulletList({ title, items }: { title: string; items: string[] }) {
+  return (
+    <Card className="border-none bg-card/70">
+      <CardHeader>
+        <CardTitle className="text-2xl italic text-foreground">{title}</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <ul className="space-y-3 text-sm leading-7 text-muted-foreground">
+          {items.map((item) => (
+            <li key={item}>• {item}</li>
+          ))}
+        </ul>
+      </CardContent>
+    </Card>
+  )
+}
+
+export default async function DecisionDetailPage({
+  params,
+}: {
+  params: Promise<{ decisionId: string }>
+}) {
+  const user = await requireUser()
+  await requireLifeProfileForUser(user.id)
+  const { decisionId } = await params
+  const decision = await getDecisionForUser(user.id, decisionId)
+
+  if (!decision || !decision.analysis || !decision.scoreBreakdown) {
+    notFound()
+  }
+
+  const fragilityTone =
+    decision.scoreBreakdown.decisionFragilityScore >= 70
+      ? "risk"
+      : decision.scoreBreakdown.decisionFragilityScore >= 50
+        ? "warn"
+        : "good"
+
+  const factSignals = Array.isArray(decision.analysis.factSignals)
+    ? decision.analysis.factSignals.map(String)
+    : []
+  const inferredSignals = Array.isArray(decision.analysis.inferredSignals)
+    ? decision.analysis.inferredSignals.map(String)
+    : []
+  const scoreDrivers =
+    typeof decision.scoreBreakdown.drivers === "object" && decision.scoreBreakdown.drivers
+      ? (decision.scoreBreakdown.drivers as {
+          lifeStability?: ScoreDriver[]
+          fragility?: ScoreDriver[]
+        })
+      : {}
+
+  return (
+    <WorkspaceShell currentPath="/decisions/new" userName={user.name}>
+      <div className="space-y-10">
+        <div className="flex flex-wrap items-center gap-4">
+          <Link href="/history">
+            <Button variant="ghost" className="rounded-full">
+              <ArrowLeftIcon />
+              Back to history
+            </Button>
+          </Link>
+          <div className="rounded-full border ambient-line bg-card px-4 py-2 text-xs tracking-[0.18em] uppercase text-muted-foreground">
+            {listDecisionDomains(decision.domainTags)}
+          </div>
+        </div>
+
+        <header className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_19rem]">
+          <div className="space-y-5">
+            <div className="text-xs tracking-[0.22em] uppercase text-muted-foreground">
+              Decision analysis
+            </div>
+            <h1 className="max-w-4xl text-5xl italic leading-[1.02] tracking-tight text-foreground md:text-6xl">
+              {decision.title}
+            </h1>
+            <p className="max-w-3xl text-base leading-8 text-muted-foreground">
+              {decision.description}
+            </p>
+          </div>
+          <Card className="border-none bg-card/80 px-1 py-2 surface-shadow">
+            <CardHeader>
+              <div className="text-xs tracking-[0.18em] uppercase text-muted-foreground">
+                Net assessment
+              </div>
+              <CardTitle className="text-3xl italic text-foreground">
+                {decision.analysis.netAssessment}
+              </CardTitle>
+              <CardDescription className="text-sm leading-6">
+                {decision.analysis.summary}
+              </CardDescription>
+            </CardHeader>
+          </Card>
+        </header>
+
+        <section className="grid gap-5 lg:grid-cols-4">
+          <MetricPanel
+            label="Life Stability"
+            value={decision.scoreBreakdown.lifeStabilityScore}
+            description="The structural stability of your life model at the time this decision was evaluated."
+            tone={decision.scoreBreakdown.lifeStabilityScore >= 70 ? "good" : "warn"}
+          />
+          <MetricPanel
+            label="Adaptive Capacity"
+            value={decision.scoreBreakdown.adaptiveCapacityScore}
+            description="How much change the system could absorb before routine or buffers started to fail."
+            tone={decision.scoreBreakdown.adaptiveCapacityScore >= 70 ? "good" : "warn"}
+          />
+          <MetricPanel
+            label="Decision Fragility"
+            value={decision.scoreBreakdown.decisionFragilityScore}
+            description="How likely this move was to create cascading problems given the current life model."
+            tone={fragilityTone}
+          />
+          <MetricPanel
+            label="Goal Alignment"
+            value={decision.scoreBreakdown.goalAlignmentScore ?? 50}
+            description="How well the move aligned with your stated priorities and longer-term direction."
+            tone={(decision.scoreBreakdown.goalAlignmentScore ?? 50) >= 65 ? "good" : "warn"}
+          />
+        </section>
+
+        <section className="grid gap-5 xl:grid-cols-3">
+          <Card className="border-none bg-card/70 xl:col-span-2">
+            <CardHeader>
+              <CardTitle className="text-3xl italic text-foreground">
+                Domain-by-domain consequence breakdown
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="grid gap-4 md:grid-cols-2">
+              {[
+                ["Financial impact", decision.analysis.financialImpact],
+                ["Work and career impact", decision.analysis.workImpact],
+                ["Relationship and family impact", decision.analysis.relationshipImpact],
+                ["Health and routine impact", decision.analysis.healthImpact],
+                ["Goal alignment", decision.analysis.goalAlignmentImpact],
+                ["System fragility", decision.analysis.fragilityImpact],
+              ].map(([title, copy]) => (
+                <div key={title} className="rounded-[1rem] bg-muted/50 px-4 py-4">
+                  <div className="text-sm text-foreground">{title}</div>
+                  <p className="mt-2 text-sm leading-7 text-muted-foreground">{copy}</p>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+
+          <OutcomeReflectionForm
+            decisionId={decision.id}
+            initialRating={decision.outcomeRating}
+            initialReflection={decision.outcomeReflection}
+          />
+        </section>
+
+        <section className="grid gap-5 xl:grid-cols-2">
+          <BulletList title="What improves" items={decision.analysis.whatImproves} />
+          <BulletList title="What becomes more fragile" items={decision.analysis.moreFragile} />
+          <BulletList title="What you may be underestimating" items={decision.analysis.underestimated} />
+          <BulletList title="What would make this safer" items={decision.analysis.saferConditions} />
+        </section>
+
+        <section className="grid gap-5 xl:grid-cols-2">
+          <Card className="border-none bg-card/70">
+            <CardHeader>
+              <CardTitle className="text-2xl italic">Questions to answer before acting</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3 text-sm leading-7 text-muted-foreground">
+              {decision.analysis.questionsToAnswer.map((item) => (
+                <div key={item} className="rounded-[1rem] bg-muted/50 px-4 py-4">
+                  {item}
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+          <Card className="border-none bg-card/70">
+            <CardHeader>
+              <CardTitle className="text-2xl italic">Why the engine said this</CardTitle>
+              <CardDescription>
+                Facts are inputs from your life model. Inferences are model judgments made from those facts. Uncertainty is called out separately.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-5">
+              <div>
+                <div className="text-xs tracking-[0.18em] uppercase text-muted-foreground">Facts</div>
+                <ul className="mt-3 space-y-2 text-sm leading-7 text-muted-foreground">
+                  {factSignals.map((item) => (
+                    <li key={item}>• {item}</li>
+                  ))}
+                </ul>
+              </div>
+              <div>
+                <div className="text-xs tracking-[0.18em] uppercase text-muted-foreground">Inferences</div>
+                <ul className="mt-3 space-y-2 text-sm leading-7 text-muted-foreground">
+                  {inferredSignals.map((item) => (
+                    <li key={item}>• {item}</li>
+                  ))}
+                </ul>
+              </div>
+              <div>
+                <div className="text-xs tracking-[0.18em] uppercase text-muted-foreground">Uncertainty</div>
+                <ul className="mt-3 space-y-2 text-sm leading-7 text-muted-foreground">
+                  {decision.analysis.uncertaintySignals.map((item) => (
+                    <li key={item}>• {item}</li>
+                  ))}
+                </ul>
+              </div>
+            </CardContent>
+          </Card>
+        </section>
+
+        <section className="grid gap-5 xl:grid-cols-2">
+          <DriverList title="Main score drivers" drivers={scoreDrivers.lifeStability ?? []} />
+          <DriverList title="Fragility drivers" drivers={scoreDrivers.fragility ?? []} />
+        </section>
+
+        <div className="flex flex-wrap gap-3">
+          <Link href="/decisions/new">
+            <Button className="rounded-full">
+              Evaluate another decision
+              <ArrowRightIcon />
+            </Button>
+          </Link>
+          <Link href="/updates/new">
+            <Button variant="outline" className="rounded-full">
+              Refresh the life model first
+            </Button>
+          </Link>
+        </div>
+      </div>
+    </WorkspaceShell>
+  )
+}

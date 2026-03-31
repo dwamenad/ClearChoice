@@ -1,36 +1,193 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ClearChoice
 
-## Getting Started
+ClearChoice is a production-minded MVP for a personal risk evaluator and decision-support system.
 
-First, run the development server:
+It builds a structured model of a user’s life across work, finances, relationships, health, goals, and behavioral tendencies, then uses that model to evaluate future decisions in context.
+
+This is intentionally not a budgeting app, not a journal, and not a chat-first assistant.
+
+## What is included
+
+- Email/password authentication with salted password hashing and DB-backed sessions
+- Multi-step onboarding flow for building the initial life model
+- Life model dashboard with:
+  - Life Stability Score
+  - Adaptive Capacity Score
+  - domain summaries
+  - model confidence / recency
+  - recent updates
+  - recent decisions
+- Natural-language update flow with structured interpretation preview and explicit confirmation
+- Decision evaluation flow with:
+  - net assessment
+  - domain-by-domain consequence breakdown
+  - what improves
+  - what becomes more fragile
+  - what the user may be underestimating
+  - safer conditions
+  - questions to answer before acting
+- Decision detail page with transparent factors, facts vs inferences, and outcome reflection
+- History page for prior decisions and life updates
+- Settings/privacy page with deletion and reset controls
+- Prisma schema, seed data, and rule-based scoring logic
+
+## Stack
+
+- Next.js App Router
+- TypeScript
+- Tailwind CSS
+- shadcn/ui primitives
+- Prisma
+- PostgreSQL
+- Zod
+
+## Routes
+
+- `/` landing page
+- `/login`
+- `/signup`
+- `/onboarding`
+- `/dashboard`
+- `/updates/new`
+- `/decisions/new`
+- `/decisions/[decisionId]`
+- `/history`
+- `/settings`
+
+Legacy loan-specific routes now redirect into the new product flow.
+
+## Local setup
+
+1. Install dependencies:
+
+```bash
+npm install
+```
+
+2. Configure the database:
+
+```bash
+cp .env.example .env
+```
+
+Then set `DATABASE_URL`.
+
+3. Generate Prisma client and push schema:
+
+```bash
+npm run prisma:generate
+npm run db:push
+```
+
+4. Seed the demo workspace:
+
+```bash
+npm run db:seed
+```
+
+5. Start the app:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Demo account
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+After seeding:
 
-## Learn More
+- Email: `demo@clearchoice.app`
+- Password: `demo12345`
 
-To learn more about Next.js, take a look at the following resources:
+## Useful scripts
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+npm run dev
+npm run lint
+npm run build
+npm run prisma:generate
+npm run db:push
+npm run db:seed
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Architecture notes
 
-## Deploy on Vercel
+### Data model
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+The Prisma schema models:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `User`
+- `Session`
+- `LifeProfile`
+- `WorkProfile`
+- `FinanceProfile`
+- `RelationshipProfile`
+- `HealthRoutineProfile`
+- `GoalProfile`
+- `BehavioralTendenciesProfile`
+- `LifeUpdate`
+- `Decision`
+- `DecisionAnalysis`
+- `ScoreBreakdown`
+- `LifeSnapshot`
+
+### Scoring approach
+
+The MVP scoring engine is rule-based and deliberately interpretable.
+
+- `src/lib/clearchoice/scoring.ts`
+  - computes Life Stability Score
+  - computes Adaptive Capacity Score
+  - computes Decision Fragility Score
+  - estimates Goal Alignment Score
+  - returns factor drivers for every major score
+
+The engine is designed to surface structural pressure, not to simulate certainty.
+
+### Update parsing
+
+- `src/lib/clearchoice/update-parser.ts`
+  - converts a natural-language update into suggested structured changes
+  - always produces a reviewable interpretation before persistence
+  - is intentionally constrained and auditable for MVP
+
+This is the right extension point for a future LLM-backed parser.
+
+### Decision evaluation
+
+- `src/actions/decisions.ts`
+- `src/lib/clearchoice/scoring.ts`
+- `src/lib/server/clearchoice-data.ts`
+
+The decision flow stores:
+
+- the user input
+- the analysis
+- the score breakdown
+- a life snapshot used at the time of evaluation
+
+### Auth and sessions
+
+- `src/lib/server/auth.ts`
+
+Auth uses:
+
+- email/password credentials
+- salted password hashing
+- HTTP-only cookie sessions
+- DB-backed session records
+
+## Future extension points
+
+- richer LLM-assisted update parsing with stronger extraction confidence metadata
+- scenario forecasting for counterfactual decision analysis
+- longitudinal pattern learning from outcome reflections
+- advisor or collaborative review surfaces
+- external integrations for calendars, banking, or task systems
+
+## Notes
+
+- ClearChoice is decision support, not medical, legal, or financial advice.
+- The product avoids fake precision and explicitly separates facts, inferences, and uncertainty.
+- In the current Codex environment, the app builds cleanly without a live DB, but the authenticated flows require a reachable PostgreSQL instance at runtime.
