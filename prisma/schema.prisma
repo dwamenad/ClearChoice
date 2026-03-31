@@ -1,0 +1,357 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "commonjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum EmploymentType {
+  FULL_TIME
+  PART_TIME
+  CONTRACT
+  SELF_EMPLOYED
+  STUDENT
+  BETWEEN_ROLES
+  CAREGIVER
+  OTHER
+}
+
+enum IncomeRange {
+  UNDER_2K
+  FROM_2K_TO_4K
+  FROM_4K_TO_7K
+  FROM_7K_TO_12K
+  ABOVE_12K
+  VARIABLE
+}
+
+enum ExpenseRange {
+  UNDER_1K
+  FROM_1K_TO_2K
+  FROM_2K_TO_4K
+  FROM_4K_TO_6K
+  ABOVE_6K
+}
+
+enum DebtRange {
+  NONE
+  LOW
+  MODERATE
+  HIGH
+  VERY_HIGH
+}
+
+enum SavingsRange {
+  NONE
+  UNDER_1K
+  FROM_1K_TO_5K
+  FROM_5K_TO_15K
+  ABOVE_15K
+}
+
+enum WorkHoursBand {
+  UNDER_30
+  FROM_30_TO_40
+  FROM_41_TO_50
+  FROM_51_TO_60
+  ABOVE_60
+}
+
+enum RelationshipStatus {
+  SINGLE
+  DATING
+  PARTNERED
+  MARRIED
+  SEPARATED
+  COMPLICATED
+  PREFER_NOT_TO_SAY
+}
+
+enum CoreValue {
+  STABILITY
+  GROWTH
+  PEACE
+  MONEY
+  FAMILY
+  HEALTH
+  MEANING
+  FREEDOM
+  COMMUNITY
+  CREATIVITY
+}
+
+enum DecisionDomain {
+  CAREER
+  MONEY
+  RELATIONSHIP
+  FAMILY
+  HEALTH
+  HOUSING
+  EDUCATION
+  SIDE_PROJECT
+  LIFESTYLE
+  PURPOSE
+}
+
+enum DecisionTimeframe {
+  IMMEDIATE
+  NEXT_3_MONTHS
+  NEXT_12_MONTHS
+  LONGER_TERM
+}
+
+enum UrgencyLevel {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum UpdateStatus {
+  DRAFT
+  CONFIRMED
+}
+
+enum OutcomeReflection {
+  BETTER_THAN_EXPECTED
+  AS_EXPECTED
+  WORSE_THAN_EXPECTED
+  DIFFERENT_THAN_EXPECTED
+  TOO_SOON_TO_TELL
+}
+
+enum LifeSnapshotType {
+  ONBOARDING
+  DECISION
+  MANUAL_REFRESH
+}
+
+model User {
+  id           String     @id @default(cuid())
+  email        String     @unique
+  passwordHash String
+  name         String?
+  sessions     Session[]
+  lifeProfile  LifeProfile?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model LifeProfile {
+  id                          String                        @id @default(cuid())
+  userId                      String                        @unique
+  user                        User                          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  displayName                 String?
+  onboardingCompletedAt       DateTime?
+  lifeStabilityScore          Int?
+  adaptiveCapacityScore       Int?
+  modelConfidenceScore        Int?
+  lastRecalculatedAt          DateTime?
+  workProfile                 WorkProfile?
+  financeProfile              FinanceProfile?
+  relationshipProfile         RelationshipProfile?
+  healthRoutineProfile        HealthRoutineProfile?
+  goalProfile                 GoalProfile?
+  behavioralTendenciesProfile BehavioralTendenciesProfile?
+  updates                     LifeUpdate[]
+  decisions                   Decision[]
+  snapshots                   LifeSnapshot[]
+  createdAt                   DateTime                      @default(now())
+  updatedAt                   DateTime                      @updatedAt
+}
+
+model WorkProfile {
+  id                  String         @id @default(cuid())
+  lifeProfileId       String         @unique
+  lifeProfile         LifeProfile    @relation(fields: [lifeProfileId], references: [id], onDelete: Cascade)
+  jobTitle            String?
+  employmentType      EmploymentType?
+  incomeSources       Int            @default(1)
+  approximateIncome   IncomeRange?
+  workHoursBand       WorkHoursBand?
+  jobStability        Int            @default(3)
+  burnoutLevel        Int            @default(3)
+  jobSatisfaction     Int            @default(3)
+  careerGoals         String[]
+  workFlexibility     Int            @default(3)
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+}
+
+model FinanceProfile {
+  id                        String        @id @default(cuid())
+  lifeProfileId             String        @unique
+  lifeProfile               LifeProfile   @relation(fields: [lifeProfileId], references: [id], onDelete: Cascade)
+  monthlyIncomeRange        IncomeRange?
+  monthlyFixedExpensesRange ExpenseRange?
+  debtLevel                 DebtRange?
+  savingsRange              SavingsRange?
+  financialDependents       Int           @default(0)
+  financialStressLevel      Int           @default(3)
+  upcomingMajorExpenses     String[]
+  overallSlack              Int           @default(3)
+  createdAt                 DateTime      @default(now())
+  updatedAt                 DateTime      @updatedAt
+}
+
+model RelationshipProfile {
+  id                            String             @id @default(cuid())
+  lifeProfileId                 String             @unique
+  lifeProfile                   LifeProfile        @relation(fields: [lifeProfileId], references: [id], onDelete: Cascade)
+  relationshipStatus            RelationshipStatus?
+  familyObligations             Int                @default(2)
+  caregivingResponsibilities    Int                @default(1)
+  supportSystemStrength         Int                @default(3)
+  socialConnectedness           Int                @default(3)
+  relationshipStrainLevel       Int                @default(2)
+  dependencySummary             String?
+  createdAt                     DateTime           @default(now())
+  updatedAt                     DateTime           @updatedAt
+}
+
+model HealthRoutineProfile {
+  id               String      @id @default(cuid())
+  lifeProfileId    String      @unique
+  lifeProfile      LifeProfile @relation(fields: [lifeProfileId], references: [id], onDelete: Cascade)
+  sleepQuality     Int         @default(3)
+  exerciseConsistency Int      @default(3)
+  stressLevel      Int         @default(3)
+  energyLevel      Int         @default(3)
+  routineStability Int         @default(3)
+  lifeStructure    Int         @default(3)
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+}
+
+model GoalProfile {
+  id             String      @id @default(cuid())
+  lifeProfileId  String      @unique
+  lifeProfile    LifeProfile @relation(fields: [lifeProfileId], references: [id], onDelete: Cascade)
+  shortTermGoals String[]
+  longTermGoals  String[]
+  coreValues     CoreValue[]
+  nonNegotiables String[]
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+}
+
+model BehavioralTendenciesProfile {
+  id                         String      @id @default(cuid())
+  lifeProfileId              String      @unique
+  lifeProfile                LifeProfile @relation(fields: [lifeProfileId], references: [id], onDelete: Cascade)
+  overcommitment             Int         @default(3)
+  avoidHardDecisions         Int         @default(3)
+  impulsiveUnderStress       Int         @default(3)
+  stayTooLong                Int         @default(3)
+  prioritizeOthers           Int         @default(3)
+  riskComfort                Int         @default(3)
+  underestimateTimeBurden    Int         @default(3)
+  createdAt                  DateTime    @default(now())
+  updatedAt                  DateTime    @updatedAt
+}
+
+model LifeUpdate {
+  id              String           @id @default(cuid())
+  lifeProfileId   String
+  lifeProfile     LifeProfile      @relation(fields: [lifeProfileId], references: [id], onDelete: Cascade)
+  rawInput        String
+  parsedSummary   String
+  detectedDomains DecisionDomain[]
+  suggestedChanges Json
+  status          UpdateStatus     @default(CONFIRMED)
+  userConfirmedAt DateTime?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@index([lifeProfileId, createdAt])
+}
+
+model Decision {
+  id                String             @id @default(cuid())
+  lifeProfileId     String
+  lifeProfile       LifeProfile        @relation(fields: [lifeProfileId], references: [id], onDelete: Cascade)
+  title             String
+  description       String
+  pros              String[]
+  cons              String[]
+  timeframe         DecisionTimeframe?
+  urgency           UrgencyLevel?
+  domainTags        DecisionDomain[]
+  userNotes         String?
+  outcomeRating     OutcomeReflection?
+  outcomeReflection String?
+  outcomeRecordedAt DateTime?
+  analysis          DecisionAnalysis?
+  scoreBreakdown    ScoreBreakdown?
+  snapshot          LifeSnapshot?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  @@index([lifeProfileId, createdAt])
+}
+
+model DecisionAnalysis {
+  id                   String    @id @default(cuid())
+  decisionId           String    @unique
+  decision             Decision  @relation(fields: [decisionId], references: [id], onDelete: Cascade)
+  netAssessment        String
+  summary              String
+  financialImpact      String
+  workImpact           String
+  relationshipImpact   String
+  healthImpact         String
+  goalAlignmentImpact  String
+  fragilityImpact      String
+  whatImproves         String[]
+  moreFragile          String[]
+  underestimated       String[]
+  saferConditions      String[]
+  questionsToAnswer    String[]
+  factSignals          Json
+  inferredSignals      Json
+  uncertaintySignals   String[]
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+}
+
+model ScoreBreakdown {
+  id                    String   @id @default(cuid())
+  decisionId            String   @unique
+  decision              Decision @relation(fields: [decisionId], references: [id], onDelete: Cascade)
+  lifeStabilityScore    Int
+  adaptiveCapacityScore Int
+  decisionFragilityScore Int
+  goalAlignmentScore    Int?
+  drivers               Json
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+}
+
+model LifeSnapshot {
+  id            String           @id @default(cuid())
+  lifeProfileId String
+  lifeProfile   LifeProfile      @relation(fields: [lifeProfileId], references: [id], onDelete: Cascade)
+  decisionId    String?          @unique
+  decision      Decision?        @relation(fields: [decisionId], references: [id], onDelete: Cascade)
+  snapshotType  LifeSnapshotType
+  snapshotJson  Json
+  scoreJson     Json
+  createdAt     DateTime         @default(now())
+
+  @@index([lifeProfileId, createdAt])
+}
