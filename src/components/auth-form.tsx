@@ -57,16 +57,16 @@ export function AuthForm({ mode, action, googleEnabled = false, oauthError }: Au
         <div className="text-xs tracking-[0.22em] uppercase text-muted-foreground">
           {mode === "login" ? "Return to your model" : "Create a secure workspace"}
         </div>
-        <CardTitle className="pt-1 text-4xl italic text-foreground">
+        <CardTitle className="pt-1 text-3xl italic text-foreground md:text-4xl">
           {mode === "login" ? "Log in" : "Create account"}
         </CardTitle>
         <CardDescription className="max-w-sm text-sm leading-6">
           {mode === "login"
-            ? "Access your current life model, recent updates, and decision history."
-            : "Set up a private account to start modeling your current life and evaluate future decisions with context."}
+            ? "Access your model and decision history."
+            : "Set up a private account to start modeling your current life."}
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-6">
+      <CardContent className="space-y-5">
         {googleEnabled ? (
           <>
             <Link href="/auth/google">
@@ -124,7 +124,7 @@ export function AuthForm({ mode, action, googleEnabled = false, oauthError }: Au
           </Button>
         </form>
 
-        <div className="flex items-center justify-between gap-4 text-sm text-muted-foreground">
+        <div className="flex flex-col gap-2 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <div>
             {mode === "login" ? "Need an account?" : "Already have an account?"}
           </div>
