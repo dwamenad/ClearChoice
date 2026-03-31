@@ -1,15 +1,18 @@
 import { AppHeader } from "@/components/app-header"
+import { MobileWorkspaceNav } from "@/components/mobile-workspace-nav"
 import { WorkspaceSidebar } from "@/components/workspace-sidebar"
 
 type WorkspaceShellProps = {
   currentPath: string
   userName?: string | null
+  showMobileNav?: boolean
   children: React.ReactNode
 }
 
 export function WorkspaceShell({
   currentPath,
   userName,
+  showMobileNav = true,
   children,
 }: WorkspaceShellProps) {
   return (
@@ -17,8 +20,11 @@ export function WorkspaceShell({
       <AppHeader currentPath={currentPath} authenticated userName={userName} />
       <div className="mx-auto flex w-full max-w-[1600px]">
         <WorkspaceSidebar currentPath={currentPath} />
-        <main className="min-w-0 flex-1 px-5 py-8 md:px-8 lg:px-10">{children}</main>
+        <main className="min-w-0 flex-1 px-4 py-6 pb-28 md:px-8 md:py-8 md:pb-8 lg:px-10">
+          {children}
+        </main>
       </div>
+      {showMobileNav ? <MobileWorkspaceNav currentPath={currentPath} /> : null}
     </div>
   )
 }
