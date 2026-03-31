@@ -7,6 +7,7 @@ import { redirectIfAuthenticated } from "@/lib/server/auth"
 
 export default async function SignupPage() {
   await redirectIfAuthenticated()
+  const googleEnabled = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET)
 
   return (
     <div className="min-h-screen">
@@ -26,7 +27,7 @@ export default async function SignupPage() {
             Already have an account? Log in.
           </Link>
         </div>
-        <AuthForm mode="signup" action={signupAction} />
+        <AuthForm mode="signup" action={signupAction} googleEnabled={googleEnabled} />
       </main>
     </div>
   )

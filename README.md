@@ -9,6 +9,7 @@ This is intentionally not a budgeting app, not a journal, and not a chat-first a
 ## What is included
 
 - Email/password authentication with salted password hashing and DB-backed sessions
+- Optional Google OAuth sign-in using the same session layer
 - Multi-step onboarding flow for building the initial life model
 - Life model dashboard with:
   - Life Stability Score
@@ -71,6 +72,20 @@ cp .env.example .env
 ```
 
 Then set `DATABASE_URL`.
+
+If you want Google sign-in, also set:
+
+- `APP_URL`
+- `GOOGLE_CLIENT_ID`
+- `GOOGLE_CLIENT_SECRET`
+
+Create the OAuth client in Google Cloud and add this redirect URI:
+
+```text
+http://localhost:3000/auth/google/callback
+```
+
+For production, replace the host with your deployed app URL.
 
 3. Generate Prisma client and push schema:
 
@@ -174,6 +189,7 @@ The decision flow stores:
 Auth uses:
 
 - email/password credentials
+- optional Google OAuth
 - salted password hashing
 - HTTP-only cookie sessions
 - DB-backed session records

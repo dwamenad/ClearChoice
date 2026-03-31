@@ -5,8 +5,15 @@ import { AppHeader } from "@/components/app-header"
 import { AuthForm } from "@/components/auth-form"
 import { redirectIfAuthenticated } from "@/lib/server/auth"
 
-export default async function LoginPage() {
+type LoginPageProps = {
+  searchParams: Promise<{ error?: string | string[] }>
+}
+
+export default async function LoginPage({ searchParams }: LoginPageProps) {
   await redirectIfAuthenticated()
+  const params = await searchParams
+  const oauthError = Array.isArray(params.error) ? params.error[0] : params.error
+  const googleEnabled = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET)
 
   return (
     <div className="min-h-screen">
@@ -26,7 +33,12 @@ export default async function LoginPage() {
             Need an account? Create one here.
           </Link>
         </div>
-        <AuthForm mode="login" action={loginAction} />
+        <AuthForm
+          mode="login"
+          action={loginAction}
+          googleEnabled={googleEnabled}
+          oauthError={oauthError}
+        />
       </main>
     </div>
   )
