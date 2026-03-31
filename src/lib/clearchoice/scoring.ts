@@ -1,16 +1,21 @@
 import {
+  expenseRangeValues,
   debtRangeWeights,
   expenseRangeMidpoints,
   incomeRangeMidpoints,
+  incomeRangeValues,
   savingsRangeWeights,
   type CoreValueValue,
   type DecisionDomainValue,
+  type DebtRangeValue,
+  type ExpenseRangeValue,
+  type IncomeRangeValue,
   type SavingsRangeValue,
+  type WorkHoursBandValue,
   valueSensitiveDomains,
   workHoursWeights,
 } from "@/lib/clearchoice/catalog"
 import type { DecisionInput } from "@/lib/clearchoice/schemas"
-import type { LifeProfileRecord } from "@/lib/clearchoice/profile"
 
 export type ScoreDriver = {
   label: string
@@ -56,8 +61,69 @@ export type DecisionEvaluation = {
   }
 }
 
+export type ScoringProfileLike = {
+  modelConfidenceScore?: number | null
+  workProfile?: {
+    jobStability: number
+    burnoutLevel: number
+    jobSatisfaction: number
+    workFlexibility: number
+    workHoursBand?: WorkHoursBandValue | null
+  } | null
+  financeProfile?: {
+    monthlyIncomeRange?: IncomeRangeValue | null
+    monthlyFixedExpensesRange?: ExpenseRangeValue | null
+    debtLevel?: DebtRangeValue | null
+    savingsRange?: SavingsRangeValue | null
+    financialDependents: number
+    financialStressLevel: number
+    overallSlack: number
+  } | null
+  relationshipProfile?: {
+    supportSystemStrength: number
+    relationshipStrainLevel: number
+    socialConnectedness: number
+    caregivingResponsibilities: number
+  } | null
+  healthRoutineProfile?: {
+    sleepQuality: number
+    stressLevel: number
+    energyLevel: number
+    routineStability: number
+    lifeStructure: number
+  } | null
+  goalProfile?: {
+    coreValues: readonly CoreValueValue[]
+  } | null
+  updates: readonly unknown[]
+}
+
+export type DecisionScenarioInput = {
+  incomeShockPercent: number
+  costPressureShift: number
+  stressShift: number
+  supportShift: number
+  timeDemandShift: number
+}
+
 function clampScore(value: number) {
   return Math.max(0, Math.min(100, Math.round(value)))
+}
+
+function clampSliderValue(value: number) {
+  return Math.max(1, Math.min(5, Math.round(value)))
+}
+
+function shiftOrderedValue<T>(
+  current: T | null | undefined,
+  order: readonly T[],
+  delta: number,
+  fallback: T,
+) {
+  const safeCurrent = current ?? fallback
+  const index = order.indexOf(safeCurrent)
+  const currentIndex = index === -1 ? order.indexOf(fallback) : index
+  return order[Math.max(0, Math.min(order.length - 1, currentIndex + delta))]
 }
 
 function signedEffect(delta: number): ScoreDriver["effect"] {
@@ -78,7 +144,7 @@ function addDriver(
   })
 }
 
-function currentMonthlySlack(profile: LifeProfileRecord) {
+function currentMonthlySlack(profile: ScoringProfileLike) {
   const finance = profile.financeProfile
 
   if (!finance?.monthlyIncomeRange || !finance.monthlyFixedExpensesRange) {
@@ -103,7 +169,7 @@ function coreValuePenalty(values: readonly CoreValueValue[], domains: readonly D
   return 0
 }
 
-export function calculateLifeModelScores(profile: LifeProfileRecord): LifeModelScores {
+export function calculateLifeModelScores(profile: ScoringProfileLike): LifeModelScores {
   const work = profile.workProfile
   const finance = profile.financeProfile
   const relationships = profile.relationshipProfile
@@ -215,7 +281,10 @@ type DecisionSignal = {
   optionalityLoss: number
 }
 
-function inferDecisionSignals(input: DecisionInput): DecisionSignal {
+function inferDecisionSignals(
+  input: DecisionInput,
+  modifiers?: Partial<DecisionSignal>,
+): DecisionSignal {
   const tags = new Set(input.domainTags)
   const text = `${input.title} ${input.description} ${input.pros.join(" ")} ${input.cons.join(" ")}`.toLowerCase()
 
@@ -257,6 +326,10 @@ function inferDecisionSignals(input: DecisionInput): DecisionSignal {
   if (input.urgency === "HIGH") add({ uncertainty: 6, optionalityLoss: 4 })
   if (input.timeframe === "IMMEDIATE") add({ routineDisruption: 6, uncertainty: 4 })
 
+  if (modifiers) {
+    add(modifiers)
+  }
+
   return signal
 }
 
@@ -272,9 +345,124 @@ function assessDomainImpact(level: number, positiveLevel: number, positiveCopy: 
   return cautionCopy
 }
 
-export function evaluateDecision(profile: LifeProfileRecord, input: DecisionInput): DecisionEvaluation {
+function bucketShiftFromIncomeShock(percent: number) {
+  if (percent <= -30) return -2
+  if (percent <= -15) return -1
+  if (percent >= 25) return 2
+  if (percent >= 10) return 1
+  return 0
+}
+
+function applyDecisionScenario(
+  profile: ScoringProfileLike,
+  scenario: DecisionScenarioInput,
+) {
+  const incomeShift = bucketShiftFromIncomeShock(scenario.incomeShockPercent)
+  const slackShock =
+    incomeShift +
+    (scenario.costPressureShift >= 16 ? -2 : scenario.costPressureShift >= 8 ? -1 : 0)
+
+  const simulatedProfile: ScoringProfileLike = {
+    ...profile,
+    workProfile: profile.workProfile
+      ? {
+          ...profile.workProfile,
+          burnoutLevel: clampSliderValue(
+            profile.workProfile.burnoutLevel + (scenario.timeDemandShift >= 12 ? 1 : 0),
+          ),
+          workFlexibility: clampSliderValue(
+            profile.workProfile.workFlexibility - (scenario.timeDemandShift >= 16 ? 1 : 0),
+          ),
+        }
+      : null,
+    financeProfile: profile.financeProfile
+      ? {
+          ...profile.financeProfile,
+          monthlyIncomeRange: shiftOrderedValue(
+            profile.financeProfile.monthlyIncomeRange,
+            incomeRangeValues,
+            incomeShift,
+            "FROM_4K_TO_7K",
+          ),
+          monthlyFixedExpensesRange: shiftOrderedValue(
+            profile.financeProfile.monthlyFixedExpensesRange,
+            expenseRangeValues,
+            scenario.costPressureShift >= 18 ? 2 : scenario.costPressureShift >= 8 ? 1 : 0,
+            "FROM_2K_TO_4K",
+          ),
+          overallSlack: clampSliderValue(profile.financeProfile.overallSlack + slackShock),
+          financialStressLevel: clampSliderValue(
+            profile.financeProfile.financialStressLevel -
+              incomeShift +
+              (scenario.costPressureShift >= 12 ? 1 : 0),
+          ),
+        }
+      : null,
+    relationshipProfile: profile.relationshipProfile
+      ? {
+          ...profile.relationshipProfile,
+          supportSystemStrength: clampSliderValue(
+            profile.relationshipProfile.supportSystemStrength + scenario.supportShift,
+          ),
+          socialConnectedness: clampSliderValue(
+            profile.relationshipProfile.socialConnectedness + Math.sign(scenario.supportShift),
+          ),
+          relationshipStrainLevel: clampSliderValue(
+            profile.relationshipProfile.relationshipStrainLevel -
+              (scenario.supportShift > 0 ? 1 : scenario.supportShift < 0 ? -1 : 0),
+          ),
+        }
+      : null,
+    healthRoutineProfile: profile.healthRoutineProfile
+      ? {
+          ...profile.healthRoutineProfile,
+          stressLevel: clampSliderValue(
+            profile.healthRoutineProfile.stressLevel + scenario.stressShift,
+          ),
+          energyLevel: clampSliderValue(
+            profile.healthRoutineProfile.energyLevel -
+              scenario.stressShift -
+              (scenario.timeDemandShift >= 12 ? 1 : 0),
+          ),
+          routineStability: clampSliderValue(
+            profile.healthRoutineProfile.routineStability -
+              Math.max(0, scenario.stressShift) -
+              (scenario.timeDemandShift >= 16 ? 1 : 0),
+          ),
+          sleepQuality: clampSliderValue(
+            profile.healthRoutineProfile.sleepQuality - Math.max(0, scenario.stressShift),
+          ),
+        }
+      : null,
+  }
+
+  const signalModifiers: Partial<DecisionSignal> = {
+    financialDemand: Math.round(scenario.costPressureShift * 0.8),
+    optionalityLoss: Math.round(scenario.costPressureShift * 0.45),
+    timeDemand: Math.round(scenario.timeDemandShift * 0.85),
+    routineDisruption: Math.round(scenario.timeDemandShift * 0.6),
+    uncertainty: scenario.incomeShockPercent <= -20 ? 6 : 0,
+  }
+
+  return { simulatedProfile, signalModifiers }
+}
+
+export function simulateDecisionScenario(
+  profile: ScoringProfileLike,
+  input: DecisionInput,
+  scenario: DecisionScenarioInput,
+) {
+  const { simulatedProfile, signalModifiers } = applyDecisionScenario(profile, scenario)
+  return evaluateDecision(simulatedProfile, input, signalModifiers)
+}
+
+export function evaluateDecision(
+  profile: ScoringProfileLike,
+  input: DecisionInput,
+  signalModifiers?: Partial<DecisionSignal>,
+): DecisionEvaluation {
   const lifeScores = calculateLifeModelScores(profile)
-  const signals = inferDecisionSignals(input)
+  const signals = inferDecisionSignals(input, signalModifiers)
   const finance = profile.financeProfile
   const relationships = profile.relationshipProfile
   const health = profile.healthRoutineProfile
