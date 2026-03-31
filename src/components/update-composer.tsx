@@ -62,11 +62,11 @@ export function UpdateComposer() {
             <div className="text-xs tracking-[0.18em] uppercase text-muted-foreground">
               Add update
             </div>
-            <CardTitle className="text-4xl italic text-foreground">
+            <CardTitle className="text-3xl italic text-foreground md:text-4xl">
               Tell ClearChoice what changed
             </CardTitle>
             <CardDescription className="max-w-2xl text-sm leading-6">
-              Write naturally. The parser will propose structured changes, but nothing gets saved until you confirm the interpretation.
+              Write naturally. The parser will propose structured changes, but nothing is saved until you confirm.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-5">
@@ -90,7 +90,7 @@ export function UpdateComposer() {
               </div>
             ) : null}
 
-            <div className="flex gap-3">
+            <div className="flex flex-col gap-3 sm:flex-row">
               <Button
                 type="button"
                 size="lg"
@@ -116,7 +116,7 @@ export function UpdateComposer() {
               <div className="text-xs tracking-[0.18em] uppercase text-muted-foreground">
                 Structured interpretation
               </div>
-              <CardTitle className="text-3xl italic text-foreground">
+              <CardTitle className="text-2xl italic text-foreground md:text-3xl">
                 Review before saving
               </CardTitle>
               <CardDescription className="text-sm leading-6">
@@ -169,7 +169,7 @@ export function UpdateComposer() {
                 </div>
               ) : null}
 
-              <div className="flex gap-3">
+              <div className="flex flex-col gap-3 sm:flex-row">
                 <Button
                   type="button"
                   size="lg"
@@ -192,7 +192,7 @@ export function UpdateComposer() {
       <aside className="space-y-6">
         <Card className="border-none bg-card/70">
           <CardHeader>
-            <CardTitle className="text-2xl italic">Good update examples</CardTitle>
+            <CardTitle className="text-xl italic md:text-2xl">Good update examples</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm leading-6 text-muted-foreground">
             <p>“I got a new job and the hours are less predictable.”</p>
@@ -203,7 +203,7 @@ export function UpdateComposer() {
 
         <Card className="border-none bg-card/70">
           <CardHeader>
-            <CardTitle className="text-2xl italic">Why confirmation matters</CardTitle>
+            <CardTitle className="text-xl italic md:text-2xl">Why confirmation matters</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm leading-6 text-muted-foreground">
             <p>ClearChoice uses structured state. A wrong update distorts future decision analyses.</p>
