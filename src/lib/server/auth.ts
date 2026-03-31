@@ -1,0 +1,137 @@
+"use server"
+
+import { createHash, randomBytes, scrypt as scryptCallback, timingSafeEqual } from "node:crypto"
+import { promisify } from "node:util"
+import { cookies } from "next/headers"
+import { redirect } from "next/navigation"
+
+import type { User } from "@/generated/prisma/client"
+import { prisma } from "@/lib/server/prisma"
+
+const scrypt = promisify(scryptCallback)
+
+const SESSION_COOKIE = "clearchoice_session"
+const SESSION_DURATION_MS = 1000 * 60 * 60 * 24 * 30
+
+function ensureDatabase() {
+  if (!prisma) {
+    throw new Error("DATABASE_URL is required for auth and persistence features.")
+  }
+
+  return prisma
+}
+
+function hashToken(token: string) {
+  return createHash("sha256").update(token).digest("hex")
+}
+
+export async function hashPassword(password: string) {
+  const salt = randomBytes(16).toString("hex")
+  const key = (await scrypt(password, salt, 64)) as Buffer
+  return `${salt}:${key.toString("hex")}`
+}
+
+export async function verifyPassword(password: string, storedHash: string) {
+  const [salt, derivedKey] = storedHash.split(":")
+  if (!salt || !derivedKey) {
+    return false
+  }
+
+  const key = (await scrypt(password, salt, 64)) as Buffer
+  return timingSafeEqual(Buffer.from(derivedKey, "hex"), key)
+}
+
+export async function createSession(userId: string) {
+  const db = ensureDatabase()
+  const token = randomBytes(32).toString("hex")
+  const tokenHash = hashToken(token)
+  const expiresAt = new Date(Date.now() + SESSION_DURATION_MS)
+
+  await db.session.create({
+    data: {
+      userId,
+      tokenHash,
+      expiresAt,
+    },
+  })
+
+  const cookieStore = await cookies()
+  cookieStore.set(SESSION_COOKIE, token, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    expires: expiresAt,
+  })
+}
+
+export async function clearSession() {
+  const db = ensureDatabase()
+  const cookieStore = await cookies()
+  const token = cookieStore.get(SESSION_COOKIE)?.value
+
+  if (token) {
+    await db.session.deleteMany({
+      where: {
+        tokenHash: hashToken(token),
+      },
+    })
+  }
+
+  cookieStore.delete(SESSION_COOKIE)
+}
+
+export async function getCurrentUser(): Promise<User | null> {
+  if (!prisma) {
+    return null
+  }
+
+  const cookieStore = await cookies()
+  const token = cookieStore.get(SESSION_COOKIE)?.value
+
+  if (!token) {
+    return null
+  }
+
+  const session = await prisma.session.findUnique({
+    where: {
+      tokenHash: hashToken(token),
+    },
+    include: {
+      user: true,
+    },
+  })
+
+  if (!session || session.expiresAt < new Date()) {
+    cookieStore.delete(SESSION_COOKIE)
+    if (session) {
+      await prisma.session.delete({ where: { id: session.id } })
+    }
+    return null
+  }
+
+  await prisma.session.update({
+    where: { id: session.id },
+    data: { lastSeenAt: new Date() },
+  })
+
+  return session.user
+}
+
+export async function requireUser() {
+  const user = await getCurrentUser()
+
+  if (!user) {
+    redirect("/login")
+  }
+
+  return user
+}
+
+export async function redirectIfAuthenticated() {
+  const user = await getCurrentUser()
+
+  if (user) {
+    redirect("/dashboard")
+  }
+}
