@@ -12,22 +12,24 @@ export default async function SignupPage() {
   return (
     <div className="min-h-screen">
       <AppHeader currentPath="/signup" />
-      <main className="mx-auto grid min-h-[calc(100svh-4.5rem)] w-full max-w-7xl items-center gap-12 px-5 py-16 md:px-8 lg:grid-cols-[0.95fr_1.05fr]">
-        <div className="space-y-6">
+      <main className="mx-auto grid min-h-[calc(100svh-4.5rem)] w-full max-w-7xl items-start gap-10 px-4 py-10 md:px-8 md:py-16 lg:grid-cols-[0.95fr_1.05fr] lg:items-center">
+        <div className="order-2 space-y-5 lg:order-1">
           <div className="text-xs tracking-[0.22em] uppercase text-muted-foreground">
             Create account
           </div>
-          <h1 className="max-w-xl text-6xl italic leading-[0.95] tracking-tight text-foreground">
+          <h1 className="max-w-xl text-4xl italic leading-[1] tracking-tight text-foreground md:text-6xl">
             Start building the model your decisions actually need.
           </h1>
-          <p className="max-w-lg text-base leading-8 text-muted-foreground">
-            Create a private workspace, capture the structure of your current life, and start evaluating future moves against reality instead of isolated pros and cons.
+          <p className="max-w-lg text-sm leading-7 text-muted-foreground md:text-base md:leading-8">
+            Create a private workspace, capture the structure of your current life, and evaluate future moves against reality.
           </p>
           <Link href="/login" className="text-sm text-primary transition hover:text-primary/80">
             Already have an account? Log in.
           </Link>
         </div>
-        <AuthForm mode="signup" action={signupAction} googleEnabled={googleEnabled} />
+        <div className="order-1 lg:order-2">
+          <AuthForm mode="signup" action={signupAction} googleEnabled={googleEnabled} />
+        </div>
       </main>
     </div>
   )
