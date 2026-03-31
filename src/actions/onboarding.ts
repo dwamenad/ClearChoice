@@ -14,5 +14,8 @@ export async function saveOnboardingAction(input: OnboardingInput) {
 
   revalidatePath("/dashboard")
   revalidatePath("/history")
+  revalidatePath("/settings")
+  revalidatePath("/onboarding")
+  revalidatePath("/profile/edit")
   return { ok: true }
 }
