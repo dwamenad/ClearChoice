@@ -1,38 +1,8 @@
 import Link from "next/link"
-import {
-  ActivitySquareIcon,
-  FileClockIcon,
-  FingerprintIcon,
-  HistoryIcon,
-  Layers3Icon,
-  PlusCircleIcon,
-  ShieldCheckIcon,
-} from "lucide-react"
+import { FileClockIcon, ShieldCheckIcon } from "lucide-react"
 
+import { appNavItems } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
-
-const navItems = [
-  {
-    href: "/dashboard",
-    label: "Overview",
-    icon: Layers3Icon,
-  },
-  {
-    href: "/decisions/new",
-    label: "Evaluate",
-    icon: ActivitySquareIcon,
-  },
-  {
-    href: "/updates/new",
-    label: "Updates",
-    icon: PlusCircleIcon,
-  },
-  {
-    href: "/history",
-    label: "History",
-    icon: HistoryIcon,
-  },
-]
 
 type WorkspaceSidebarProps = {
   currentPath: string
@@ -55,8 +25,11 @@ export function WorkspaceSidebar({ currentPath }: WorkspaceSidebarProps) {
       </div>
 
       <nav className="mt-8 space-y-2">
-        {navItems.map((item) => {
-          const active = currentPath === item.href || currentPath.startsWith(`${item.href}/`)
+        {appNavItems.map((item) => {
+          const active =
+            currentPath === item.href ||
+            currentPath.startsWith(`${item.href}/`) ||
+            (item.href === "/dashboard" && currentPath.startsWith("/profile/"))
 
           return (
             <Link
@@ -90,22 +63,6 @@ export function WorkspaceSidebar({ currentPath }: WorkspaceSidebarProps) {
         </div>
       </div>
 
-      <div className="mt-6 space-y-2">
-        <Link
-          href="/settings"
-          className={cn(
-            "block rounded-[1.25rem] border px-4 py-4 transition",
-            currentPath === "/settings" || currentPath.startsWith("/settings/")
-              ? "border-primary/30 bg-primary/10 text-foreground accent-ring"
-              : "border-transparent bg-transparent text-muted-foreground hover:border-border hover:bg-card hover:text-foreground",
-          )}
-        >
-          <div className="flex items-center gap-3">
-            <FingerprintIcon className="size-4 shrink-0" />
-            <div className="text-sm text-foreground">Privacy</div>
-          </div>
-        </Link>
-      </div>
     </aside>
   )
 }
