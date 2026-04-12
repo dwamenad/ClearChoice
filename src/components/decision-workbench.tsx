@@ -1,7 +1,7 @@
 "use client"
 
-import { startTransition, useState } from "react"
-import { useRouter } from "next/navigation"
+import { startTransition, useEffect, useRef, useState } from "react"
+import { useRouter, useSearchParams } from "next/navigation"
 import { ArrowRightIcon } from "lucide-react"
 
 import { evaluateDecisionAction } from "@/actions/decisions"
@@ -13,6 +13,11 @@ import {
   urgencyLevelLabels,
   urgencyLevelValues,
 } from "@/lib/clearchoice/catalog"
+import {
+  DECISION_TEMPLATE_IDS,
+  decisionQuickTemplates,
+  isDecisionTemplateId,
+} from "@/lib/clearchoice/quick-templates"
 import { decisionInputSchema, type DecisionInput } from "@/lib/clearchoice/schemas"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -78,9 +83,30 @@ function FixedListInputs({
 
 export function DecisionWorkbench() {
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const templateAppliedRef = useRef(false)
   const [input, setInput] = useState<DecisionInput>(defaultDecisionInput)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (templateAppliedRef.current) return
+    const key = searchParams.get("template")
+    if (!isDecisionTemplateId(key)) return
+    templateAppliedRef.current = true
+    setInput({
+      ...defaultDecisionInput,
+      ...decisionQuickTemplates[key].input,
+    })
+  }, [searchParams])
+
+  const applyTemplate = (id: (typeof DECISION_TEMPLATE_IDS)[number]) => {
+    setError(null)
+    setInput({
+      ...defaultDecisionInput,
+      ...decisionQuickTemplates[id].input,
+    })
+  }
 
   const submit = () => {
     const parsed = decisionInputSchema.safeParse({
@@ -124,6 +150,20 @@ export function DecisionWorkbench() {
             <CardDescription className="max-w-2xl text-sm leading-6">
               ClearChoice does not tell you what to do. It evaluates tradeoffs, fragility, and timing using the life model you have already built.
             </CardDescription>
+            <div className="flex flex-wrap gap-2 pt-2">
+              {DECISION_TEMPLATE_IDS.map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => applyTemplate(id)}
+                  className="rounded-full border border-border bg-muted/35 px-3 py-1.5 text-left text-xs text-muted-foreground transition hover:border-primary/25 hover:bg-primary/10 hover:text-foreground"
+                  title={decisionQuickTemplates[id].hint}
+                >
+                  <span className="font-medium text-foreground">{decisionQuickTemplates[id].label}</span>
+                  <span className="ml-1.5 text-muted-foreground">· {decisionQuickTemplates[id].hint}</span>
+                </button>
+              ))}
+            </div>
           </CardHeader>
           <CardContent className="space-y-6">
             <Field>

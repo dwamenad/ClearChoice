@@ -63,6 +63,12 @@ export default async function SettingsPage() {
                 Sessions expire after 14 days of the original sign-in. ClearChoice stores a hashed token, not your
                 password, in the session table.
               </p>
+              <p>
+                Keyboard: press <span className="font-mono text-foreground">⌘K</span> or{" "}
+                <span className="font-mono text-foreground">Ctrl K</span> from anywhere in the workspace to open the
+                jump palette (routes and recent items). Use the header <span className="text-foreground">Jump…</span>{" "}
+                control on wide screens.
+              </p>
 
               <Link href="/profile/edit">
                 <Button variant="outline" className="w-full rounded-full sm:w-auto">

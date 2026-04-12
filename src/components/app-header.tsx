@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { LockKeyholeIcon } from "lucide-react"
 
+import { CommandPaletteTrigger } from "@/components/command-palette"
 import { PwaInstallButton } from "@/components/pwa-install-button"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { Button } from "@/components/ui/button"
@@ -77,6 +78,7 @@ export function AppHeader({
         <div className="flex items-center gap-3">
           <ThemeToggle className="hidden sm:inline-flex" />
           <PwaInstallButton className="px-2 sm:px-3" />
+          {authenticated ? <CommandPaletteTrigger /> : null}
           {authenticated ? (
             <>
               <ThemeToggle className="sm:hidden" />
