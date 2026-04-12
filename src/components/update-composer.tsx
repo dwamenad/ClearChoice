@@ -1,11 +1,16 @@
 "use client"
 
-import { startTransition, useState } from "react"
-import { useRouter } from "next/navigation"
+import { startTransition, useEffect, useRef, useState } from "react"
+import { useRouter, useSearchParams } from "next/navigation"
 import Link from "next/link"
 import { ArrowRightIcon, BrainCircuitIcon, CheckCheckIcon } from "lucide-react"
 
 import { confirmLifeUpdateAction, parseLifeUpdateAction } from "@/actions/updates"
+import {
+  UPDATE_TEMPLATE_IDS,
+  isUpdateTemplateId,
+  updateQuickTemplates,
+} from "@/lib/clearchoice/quick-templates"
 import type { ParsedLifeUpdate } from "@/lib/clearchoice/schemas"
 import { decisionDomainLabels } from "@/lib/clearchoice/catalog"
 import { Button } from "@/components/ui/button"
@@ -15,11 +20,27 @@ import { Textarea } from "@/components/ui/textarea"
 
 export function UpdateComposer() {
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const templateAppliedRef = useRef(false)
   const [rawInput, setRawInput] = useState("")
   const [pending, setPending] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [parsed, setParsed] = useState<ParsedLifeUpdate | null>(null)
+
+  useEffect(() => {
+    if (templateAppliedRef.current) return
+    const key = searchParams.get("template")
+    if (!isUpdateTemplateId(key)) return
+    templateAppliedRef.current = true
+    setRawInput(updateQuickTemplates[key].text)
+  }, [searchParams])
+
+  const applyUpdateTemplate = (id: (typeof UPDATE_TEMPLATE_IDS)[number]) => {
+    setError(null)
+    setParsed(null)
+    setRawInput(updateQuickTemplates[id].text)
+  }
 
   const runParse = () => {
     setPending(true)
@@ -69,6 +90,18 @@ export function UpdateComposer() {
             <CardDescription className="max-w-2xl text-sm leading-6">
               Write naturally. The parser will propose structured changes, but nothing is saved until you confirm.
             </CardDescription>
+            <div className="flex flex-wrap gap-2 pt-2">
+              {UPDATE_TEMPLATE_IDS.map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => applyUpdateTemplate(id)}
+                  className="rounded-full border border-border bg-muted/35 px-3 py-1.5 text-xs font-medium text-foreground transition hover:border-primary/25 hover:bg-primary/10"
+                >
+                  {updateQuickTemplates[id].label}
+                </button>
+              ))}
+            </div>
           </CardHeader>
           <CardContent className="space-y-5">
             <Field>

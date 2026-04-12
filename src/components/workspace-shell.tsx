@@ -1,4 +1,5 @@
 import { AppHeader } from "@/components/app-header"
+import { CommandPalette } from "@/components/command-palette"
 import { MobileWorkspaceNav } from "@/components/mobile-workspace-nav"
 import { WorkspaceSidebar } from "@/components/workspace-sidebar"
 
@@ -35,6 +36,7 @@ export function WorkspaceShell({
         </main>
       </div>
       {showMobileNav ? <MobileWorkspaceNav currentPath={currentPath} /> : null}
+      <CommandPalette />
     </div>
   )
 }
