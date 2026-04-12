@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next"
+import { cookies } from "next/headers"
 import { IBM_Plex_Mono, Manrope, Newsreader } from "next/font/google"
+import Script from "next/script"
 
 import { PwaBoot } from "@/components/pwa-boot"
 import "./globals.css"
@@ -56,18 +58,42 @@ export const viewport: Viewport = {
   themeColor: "#090d13",
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
+  const cookieStore = await cookies()
+  const theme = cookieStore.get("clearchoice-theme")?.value === "light" ? "light" : "dark"
+
   return (
     <html
       lang="en"
-      className={`dark ${manrope.variable} ${newsreader.variable} ${ibmPlexMono.variable} min-h-full antialiased`}
+      className={`${theme} ${manrope.variable} ${newsreader.variable} ${ibmPlexMono.variable} min-h-full antialiased`}
       suppressHydrationWarning
     >
-      <body className="min-h-full bg-background font-sans text-foreground">
+      <body
+        className="min-h-full bg-background font-sans text-foreground"
+        suppressHydrationWarning
+      >
+        <Script
+          id="theme-init"
+          strategy="beforeInteractive"
+          dangerouslySetInnerHTML={{
+            __html: `
+              (function () {
+                try {
+                  var stored = localStorage.getItem("clearchoice-theme");
+                  var theme = stored === "light" || stored === "dark" ? stored : "${theme}";
+                  var root = document.documentElement;
+                  root.classList.remove("light", "dark");
+                  root.classList.add(theme);
+                  root.style.colorScheme = theme;
+                } catch (error) {}
+              })();
+            `,
+          }}
+        />
         <PwaBoot />
         {children}
       </body>

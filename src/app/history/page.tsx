@@ -8,18 +8,26 @@ import { listDecisionDomains } from "@/lib/clearchoice/profile"
 import { requireLifeProfileForUser } from "@/lib/server/clearchoice-data"
 import { requireUser } from "@/lib/server/auth"
 
-export const dynamic = "force-dynamic"
 
 export default async function HistoryPage() {
   const user = await requireUser()
   const profile = await requireLifeProfileForUser(user.id)
+  const weeklyReviews = profile.updates.filter((update) => update.kind === "REVIEW")
+  const manualUpdates = profile.updates.filter((update) => update.kind !== "REVIEW")
 
   return (
     <WorkspaceShell currentPath="/history" userName={user.name}>
       <div className="space-y-8">
         <header className="space-y-4">
-          <div className="text-xs tracking-[0.2em] uppercase text-muted-foreground">
-            History
+          <div className="flex items-center justify-between gap-4">
+            <div className="text-xs tracking-[0.2em] uppercase text-muted-foreground">
+              History
+            </div>
+            <Link href="/bases">
+              <Button variant="outline" className="rounded-full">
+                Open bases
+              </Button>
+            </Link>
           </div>
           <h1 className="max-w-3xl text-4xl italic leading-[1.04] tracking-tight text-foreground md:text-6xl">
             Past decisions and model updates.
@@ -76,9 +84,13 @@ export default async function HistoryPage() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
-              {profile.updates.length ? (
-                profile.updates.map((update) => (
-                  <div key={update.id} className="rounded-[1rem] bg-muted/50 px-4 py-4">
+              {manualUpdates.length ? (
+                manualUpdates.map((update) => (
+                  <Link
+                    key={update.id}
+                    href={`/updates/${update.id}`}
+                    className="block rounded-[1rem] bg-muted/50 px-4 py-4 transition hover:bg-muted"
+                  >
                     <div className="flex items-start justify-between gap-4">
                       <div className="text-sm text-foreground">{update.parsedSummary}</div>
                       <div className="text-xs text-muted-foreground">
@@ -86,7 +98,7 @@ export default async function HistoryPage() {
                       </div>
                     </div>
                     <div className="mt-2 text-xs leading-5 text-muted-foreground">{update.rawInput}</div>
-                  </div>
+                  </Link>
                 ))
               ) : (
                 <div className="rounded-[1rem] bg-muted/40 px-4 py-4 text-sm text-muted-foreground">
@@ -97,9 +109,64 @@ export default async function HistoryPage() {
           </Card>
         </section>
 
+        <section>
+          <Card className="border-none bg-card/70">
+            <CardHeader>
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <CardTitle className="text-2xl italic text-foreground md:text-3xl">
+                    Weekly reviews
+                  </CardTitle>
+                  <CardDescription>
+                    Structured baseline refreshes for stress, pressure, support, and energy.
+                  </CardDescription>
+                </div>
+                <Link href="/reviews/weekly">
+                  <Button variant="outline" className="w-full rounded-full sm:w-auto">
+                    Add weekly review
+                  </Button>
+                </Link>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {weeklyReviews.length ? (
+                weeklyReviews.map((review) => (
+                  <Link
+                    key={review.id}
+                    href={`/updates/${review.id}`}
+                    className="block rounded-[1rem] bg-muted/50 px-4 py-4 transition hover:bg-muted"
+                  >
+                    <div className="flex items-start justify-between gap-4">
+                      <div>
+                        <div className="text-sm text-foreground">{review.parsedSummary}</div>
+                        <div className="mt-2 text-xs uppercase tracking-[0.18em] text-muted-foreground">
+                          Weekly review
+                        </div>
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        {review.createdAt.toLocaleDateString()}
+                      </div>
+                    </div>
+                    <div className="mt-2 text-xs leading-5 text-muted-foreground">{review.rawInput}</div>
+                  </Link>
+                ))
+              ) : (
+                <div className="rounded-[1rem] bg-muted/40 px-4 py-4 text-sm text-muted-foreground">
+                  No weekly reviews yet. Start one to keep the life model fresh between larger changes.
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </section>
+
         <div className="flex flex-wrap gap-3">
           <Link href="/decisions/new">
             <Button className="w-full rounded-full sm:w-auto">Evaluate a new decision</Button>
+          </Link>
+          <Link href="/reviews/weekly">
+            <Button variant="outline" className="w-full rounded-full sm:w-auto">
+              Weekly review
+            </Button>
           </Link>
           <Link href="/updates/new">
             <Button variant="outline" className="w-full rounded-full sm:w-auto">

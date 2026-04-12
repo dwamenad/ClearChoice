@@ -4,16 +4,21 @@ import { cn } from "@/lib/utils"
 export function DriverList({
   title,
   drivers,
+  description,
 }: {
   title: string
   drivers: ScoreDriver[]
+  description?: string
 }) {
   return (
     <div className="rounded-[1.5rem] border ambient-line bg-card/70 p-5">
       <div className="text-xs tracking-[0.18em] uppercase text-muted-foreground">{title}</div>
-      <div className="mt-4 space-y-3">
+      {description ? (
+        <p className="mt-2 text-xs leading-5 text-muted-foreground">{description}</p>
+      ) : null}
+      <ul className="mt-4 list-none space-y-3 p-0" aria-label={title}>
         {drivers.map((driver) => (
-          <div key={`${driver.label}-${driver.reason}`} className="rounded-[1rem] bg-muted/50 px-4 py-3">
+          <li key={`${driver.label}-${driver.reason}`} className="rounded-[1rem] bg-muted/50 px-4 py-3">
             <div className="flex items-center justify-between gap-4">
               <div className="text-sm text-foreground">{driver.label}</div>
               <div
@@ -30,9 +35,9 @@ export function DriverList({
               </div>
             </div>
             <p className="mt-2 text-xs leading-5 text-muted-foreground">{driver.reason}</p>
-          </div>
+          </li>
         ))}
-      </div>
+      </ul>
     </div>
   )
 }

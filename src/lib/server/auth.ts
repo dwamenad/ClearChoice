@@ -3,13 +3,19 @@ import { promisify } from "node:util"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 
-import type { User } from "@/generated/prisma/client"
+import type { Session, User } from "@/generated/prisma/client"
 import { prisma } from "@/lib/server/prisma"
 
 const scrypt = promisify(scryptCallback)
 
 const SESSION_COOKIE = "clearchoice_session"
-const SESSION_DURATION_MS = 1000 * 60 * 60 * 24 * 30
+/** Shorter-lived sessions reduce exposure if a device is lost; users can extend via “stay signed in” later. */
+const SESSION_DURATION_MS = 1000 * 60 * 60 * 24 * 14
+
+export type SessionContext = {
+  session: Pick<Session, "id" | "expiresAt" | "createdAt" | "lastSeenAt">
+  user: User
+}
 
 function ensureDatabase() {
   if (!prisma) {
@@ -19,7 +25,7 @@ function ensureDatabase() {
   return prisma
 }
 
-function hashToken(token: string) {
+export function sessionTokenHash(token: string) {
   return createHash("sha256").update(token).digest("hex")
 }
 
@@ -66,7 +72,7 @@ export function getSessionCookieOptions(expiresAt: Date) {
 export async function createSessionRecord(userId: string) {
   const db = ensureDatabase()
   const token = randomBytes(32).toString("hex")
-  const tokenHash = hashToken(token)
+  const tokenHash = sessionTokenHash(token)
   const expiresAt = new Date(Date.now() + SESSION_DURATION_MS)
 
   await db.session.create({
@@ -94,7 +100,7 @@ export async function clearSession() {
   if (token) {
     await db.session.deleteMany({
       where: {
-        tokenHash: hashToken(token),
+        tokenHash: sessionTokenHash(token),
       },
     })
   }
@@ -102,7 +108,7 @@ export async function clearSession() {
   cookieStore.delete(SESSION_COOKIE)
 }
 
-export async function getCurrentUser(): Promise<User | null> {
+export async function getSessionContext(): Promise<SessionContext | null> {
   if (!prisma) {
     return null
   }
@@ -114,13 +120,10 @@ export async function getCurrentUser(): Promise<User | null> {
     return null
   }
 
+  const tokenHash = sessionTokenHash(token)
   const session = await prisma.session.findUnique({
-    where: {
-      tokenHash: hashToken(token),
-    },
-    include: {
-      user: true,
-    },
+    where: { tokenHash },
+    include: { user: true },
   })
 
   if (!session || session.expiresAt < new Date()) {
@@ -136,7 +139,51 @@ export async function getCurrentUser(): Promise<User | null> {
     data: { lastSeenAt: new Date() },
   })
 
-  return session.user
+  const { user, ...sessionRow } = session
+
+  return {
+    session: {
+      id: sessionRow.id,
+      expiresAt: sessionRow.expiresAt,
+      createdAt: sessionRow.createdAt,
+      lastSeenAt: new Date(),
+    },
+    user,
+  }
+}
+
+export async function getCurrentUser(): Promise<User | null> {
+  const ctx = await getSessionContext()
+  return ctx?.user ?? null
+}
+
+export async function listSessionsForUser(userId: string) {
+  const db = ensureDatabase()
+  return db.session.findMany({
+    where: { userId, expiresAt: { gt: new Date() } },
+    orderBy: { lastSeenAt: "desc" },
+    select: {
+      id: true,
+      createdAt: true,
+      lastSeenAt: true,
+      expiresAt: true,
+    },
+  })
+}
+
+export async function revokeOtherSessions(userId: string, currentTokenHash: string) {
+  const db = ensureDatabase()
+  await db.session.deleteMany({
+    where: {
+      userId,
+      NOT: { tokenHash: currentTokenHash },
+    },
+  })
+}
+
+export async function revokeAllSessionsForUser(userId: string) {
+  const db = ensureDatabase()
+  await db.session.deleteMany({ where: { userId } })
 }
 
 export async function requireUser() {

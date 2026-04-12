@@ -24,17 +24,19 @@ export function WorkspaceSidebar({ currentPath }: WorkspaceSidebarProps) {
         <p className="text-sm leading-6 text-muted-foreground">Decisions are scored against your current state.</p>
       </div>
 
-      <nav className="mt-8 space-y-2">
+      <nav className="mt-8 space-y-2" aria-label="Workspace">
         {appNavItems.map((item) => {
           const active =
             currentPath === item.href ||
             currentPath.startsWith(`${item.href}/`) ||
-            (item.href === "/dashboard" && currentPath.startsWith("/profile/"))
+            (item.href === "/dashboard" && currentPath.startsWith("/profile/")) ||
+            (item.href === "/updates/new" && currentPath.startsWith("/reviews/"))
 
           return (
             <Link
               key={item.href}
               href={item.href}
+              aria-current={active ? "page" : undefined}
               className={cn(
                 "block rounded-[1.25rem] border px-4 py-4 transition",
                 active

@@ -11,6 +11,10 @@ import {
   workHoursBandLabels,
   debtRangeLabels,
 } from "@/lib/clearchoice/catalog"
+import {
+  calculateModelConfidence as calculateModelConfidenceScore,
+  getRecencyState as getProfileRecencyState,
+} from "@/lib/clearchoice/confidence"
 import { defaultOnboardingInput, type OnboardingInput } from "@/lib/clearchoice/schemas"
 import type { ScoringProfileLike } from "@/lib/clearchoice/scoring"
 
@@ -23,15 +27,19 @@ export const lifeProfileInclude = {
   behavioralTendenciesProfile: true,
   updates: {
     orderBy: { createdAt: "desc" as const },
-    take: 12,
+    take: 40,
   },
   decisions: {
     orderBy: { createdAt: "desc" as const },
-    take: 12,
+    take: 40,
     include: {
       analysis: true,
       scoreBreakdown: true,
     },
+  },
+  savedBaseViews: {
+    orderBy: { updatedAt: "desc" as const },
+    take: 12,
   },
   snapshots: {
     orderBy: { createdAt: "desc" as const },
@@ -154,39 +162,15 @@ export function getLatestProfileTimestamp(profile: LifeProfileRecord) {
   profile.updatedAt)
 }
 
+export function getLatestWeeklyReview(profile: LifeProfileRecord) {
+  return profile.updates.find((update) => update.kind === "REVIEW") ?? null
+}
+
 export function getModelConfidence(profile: LifeProfileRecord) {
-  const completenessScore =
-    [
-      profile.workProfile,
-      profile.financeProfile,
-      profile.relationshipProfile,
-      profile.healthRoutineProfile,
-      profile.goalProfile,
-      profile.behavioralTendenciesProfile,
-    ].filter(Boolean).length / 6
-
-  const ageInDays = Math.max(
-    0,
-    Math.round((Date.now() - getLatestProfileTimestamp(profile).getTime()) / 86_400_000),
-  )
-
-  const recencyScore = ageInDays <= 7 ? 1 : ageInDays <= 30 ? 0.82 : ageInDays <= 60 ? 0.65 : 0.48
-  return Math.round((completenessScore * 0.65 + recencyScore * 0.35) * 100)
+  return calculateModelConfidenceScore(profile)
 }
 
-export function getRecencyState(updatedAt: Date) {
-  const ageInDays = Math.max(0, Math.round((Date.now() - updatedAt.getTime()) / 86_400_000))
-
-  if (ageInDays <= 14) {
-    return { label: "Fresh", tone: "good" as const }
-  }
-
-  if (ageInDays <= 45) {
-    return { label: "Aging", tone: "warn" as const }
-  }
-
-  return { label: "Stale", tone: "risk" as const }
-}
+export const getRecencyState = getProfileRecencyState
 
 export function listDecisionDomains(domains: readonly string[]) {
   return domains
@@ -197,6 +181,9 @@ export function listDecisionDomains(domains: readonly string[]) {
 export function buildLifeSnapshot(profile: LifeProfileRecord) {
   return {
     displayName: profile.displayName,
+    stabilityImportance: profile.stabilityImportance,
+    capacityImportance: profile.capacityImportance,
+    fragilityImportance: profile.fragilityImportance,
     workProfile: profile.workProfile,
     financeProfile: profile.financeProfile,
     relationshipProfile: profile.relationshipProfile,
@@ -229,6 +216,12 @@ export function toScoringContextFromSnapshot(
   return {
     modelConfidenceScore:
       typeof scores?.modelConfidenceScore === "number" ? scores.modelConfidenceScore : null,
+    stabilityImportance:
+      typeof snapshot.stabilityImportance === "number" ? snapshot.stabilityImportance : null,
+    capacityImportance:
+      typeof snapshot.capacityImportance === "number" ? snapshot.capacityImportance : null,
+    fragilityImportance:
+      typeof snapshot.fragilityImportance === "number" ? snapshot.fragilityImportance : null,
     workProfile:
       snapshot.workProfile && typeof snapshot.workProfile === "object"
         ? (snapshot.workProfile as ScoringProfileLike["workProfile"])
@@ -248,6 +241,11 @@ export function toScoringContextFromSnapshot(
     goalProfile:
       snapshot.goalProfile && typeof snapshot.goalProfile === "object"
         ? (snapshot.goalProfile as ScoringProfileLike["goalProfile"])
+        : null,
+    behavioralTendenciesProfile:
+      snapshot.behavioralTendenciesProfile &&
+      typeof snapshot.behavioralTendenciesProfile === "object"
+        ? (snapshot.behavioralTendenciesProfile as ScoringProfileLike["behavioralTendenciesProfile"])
         : null,
     updates: Array.isArray(snapshot.latestUpdates) ? snapshot.latestUpdates : [],
   }

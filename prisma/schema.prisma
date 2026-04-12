@@ -114,6 +114,11 @@ enum UpdateStatus {
   CONFIRMED
 }
 
+enum LifeUpdateKind {
+  MANUAL
+  REVIEW
+}
+
 enum OutcomeReflection {
   BETTER_THAN_EXPECTED
   AS_EXPECTED
@@ -174,6 +179,9 @@ model LifeProfile {
   user                        User                          @relation(fields: [userId], references: [id], onDelete: Cascade)
   displayName                 String?
   onboardingCompletedAt       DateTime?
+  stabilityImportance         Int                           @default(5)
+  capacityImportance          Int                           @default(5)
+  fragilityImportance         Int                           @default(5)
   lifeStabilityScore          Int?
   adaptiveCapacityScore       Int?
   modelConfidenceScore        Int?
@@ -186,6 +194,7 @@ model LifeProfile {
   behavioralTendenciesProfile BehavioralTendenciesProfile?
   updates                     LifeUpdate[]
   decisions                   Decision[]
+  savedBaseViews              SavedBaseView[]
   snapshots                   LifeSnapshot[]
   createdAt                   DateTime                      @default(now())
   updatedAt                   DateTime                      @updatedAt
@@ -285,6 +294,7 @@ model LifeUpdate {
   id              String           @id @default(cuid())
   lifeProfileId   String
   lifeProfile     LifeProfile      @relation(fields: [lifeProfileId], references: [id], onDelete: Cascade)
+  kind            LifeUpdateKind   @default(MANUAL)
   rawInput        String
   parsedSummary   String
   detectedDomains DecisionDomain[]
@@ -370,4 +380,19 @@ model LifeSnapshot {
   createdAt     DateTime         @default(now())
 
   @@index([lifeProfileId, createdAt])
+}
+
+model SavedBaseView {
+  id           String       @id @default(cuid())
+  lifeProfileId String
+  lifeProfile  LifeProfile  @relation(fields: [lifeProfileId], references: [id], onDelete: Cascade)
+  name         String
+  view         String
+  filter       String?
+  domain       DecisionDomain?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  @@unique([lifeProfileId, name])
+  @@index([lifeProfileId, updatedAt])
 }

@@ -1,10 +1,4 @@
 import {
-  expenseRangeValues,
-  debtRangeWeights,
-  expenseRangeMidpoints,
-  incomeRangeMidpoints,
-  incomeRangeValues,
-  savingsRangeWeights,
   type CoreValueValue,
   type DecisionDomainValue,
   type DebtRangeValue,
@@ -12,9 +6,21 @@ import {
   type IncomeRangeValue,
   type SavingsRangeValue,
   type WorkHoursBandValue,
+  expenseRangeValues,
+  debtRangeWeights,
+  expenseRangeMidpoints,
+  incomeRangeMidpoints,
+  incomeRangeValues,
+  savingsRangeWeights,
   valueSensitiveDomains,
   workHoursWeights,
 } from "@/lib/clearchoice/catalog"
+import {
+  calculateModelConfidence as calculateModelConfidenceScore,
+  getRecencyState,
+  type TimestampLike,
+} from "@/lib/clearchoice/confidence"
+import { describeRiskProfile, resolveRiskProfile } from "@/lib/clearchoice/risk-profile"
 import type { DecisionInput } from "@/lib/clearchoice/schemas"
 
 export type ScoreDriver = {
@@ -37,7 +43,9 @@ export type DecisionEvaluation = {
   summary: string
   lifeStabilityScore: number
   adaptiveCapacityScore: number
+  modelConfidenceScore: number
   decisionFragilityScore: number
+  decisionFitScore: number
   goalAlignmentScore: number
   financialImpact: string
   workImpact: string
@@ -63,12 +71,16 @@ export type DecisionEvaluation = {
 
 export type ScoringProfileLike = {
   modelConfidenceScore?: number | null
+  stabilityImportance?: number | null
+  capacityImportance?: number | null
+  fragilityImportance?: number | null
   workProfile?: {
     jobStability: number
     burnoutLevel: number
     jobSatisfaction: number
     workFlexibility: number
     workHoursBand?: WorkHoursBandValue | null
+    updatedAt?: TimestampLike
   } | null
   financeProfile?: {
     monthlyIncomeRange?: IncomeRangeValue | null
@@ -78,12 +90,14 @@ export type ScoringProfileLike = {
     financialDependents: number
     financialStressLevel: number
     overallSlack: number
+    updatedAt?: TimestampLike
   } | null
   relationshipProfile?: {
     supportSystemStrength: number
     relationshipStrainLevel: number
     socialConnectedness: number
     caregivingResponsibilities: number
+    updatedAt?: TimestampLike
   } | null
   healthRoutineProfile?: {
     sleepQuality: number
@@ -91,11 +105,18 @@ export type ScoringProfileLike = {
     energyLevel: number
     routineStability: number
     lifeStructure: number
+    updatedAt?: TimestampLike
   } | null
   goalProfile?: {
     coreValues: readonly CoreValueValue[]
+    updatedAt?: TimestampLike
   } | null
-  updates: readonly unknown[]
+  behavioralTendenciesProfile?: {
+    updatedAt?: TimestampLike
+  } | null
+  updates: readonly {
+    createdAt?: TimestampLike
+  }[]
 }
 
 export type DecisionScenarioInput = {
@@ -167,6 +188,78 @@ function coreValuePenalty(values: readonly CoreValueValue[], domains: readonly D
   }
 
   return 0
+}
+
+type DecisionFitInputs = Pick<
+  DecisionEvaluation,
+  "lifeStabilityScore" | "adaptiveCapacityScore" | "decisionFragilityScore"
+>
+
+function collectRelevantDomainStaleness(
+  profile: ScoringProfileLike,
+  domains: readonly DecisionDomainValue[],
+) {
+  const relevant = [
+    {
+      title: "work and career",
+      updatedAt: profile.workProfile?.updatedAt,
+      domains: ["CAREER", "SIDE_PROJECT", "EDUCATION", "PURPOSE"] as const,
+    },
+    {
+      title: "finances",
+      updatedAt: profile.financeProfile?.updatedAt,
+      domains: ["MONEY", "HOUSING", "EDUCATION", "FAMILY", "SIDE_PROJECT"] as const,
+    },
+    {
+      title: "relationships and family",
+      updatedAt: profile.relationshipProfile?.updatedAt,
+      domains: ["RELATIONSHIP", "FAMILY", "HOUSING"] as const,
+    },
+    {
+      title: "health and routine",
+      updatedAt: profile.healthRoutineProfile?.updatedAt,
+      domains: ["HEALTH", "LIFESTYLE", "SIDE_PROJECT", "CAREER"] as const,
+    },
+    {
+      title: "goals and values",
+      updatedAt: profile.goalProfile?.updatedAt,
+      domains: [
+        "CAREER",
+        "MONEY",
+        "RELATIONSHIP",
+        "FAMILY",
+        "HEALTH",
+        "HOUSING",
+        "EDUCATION",
+        "SIDE_PROJECT",
+        "LIFESTYLE",
+        "PURPOSE",
+      ] as const,
+    },
+  ]
+
+  return relevant
+    .filter((item) => item.domains.some((domain) => domains.includes(domain)))
+    .map((item) => ({
+      title: item.title,
+      recency: getRecencyState(item.updatedAt),
+    }))
+}
+
+export function calculateDecisionFitScore(
+  input: DecisionFitInputs,
+  profile?: Pick<
+    ScoringProfileLike,
+    "stabilityImportance" | "capacityImportance" | "fragilityImportance"
+  > | null,
+) {
+  const weights = resolveRiskProfile(profile).weights
+
+  return clampScore(
+    input.lifeStabilityScore * weights.stability +
+      input.adaptiveCapacityScore * weights.capacity +
+      (100 - input.decisionFragilityScore) * weights.fragility,
+  )
 }
 
 export function calculateLifeModelScores(profile: ScoringProfileLike): LifeModelScores {
@@ -260,7 +353,7 @@ export function calculateLifeModelScores(profile: ScoringProfileLike): LifeModel
     addDriver(adaptiveCapacityDrivers, "Energy and sleep", sleepDelta + energyDelta, "Sleep and energy shape how much change you can metabolize.")
   }
 
-  const modelConfidenceScore = profile.modelConfidenceScore ?? Math.max(40, Math.min(96, 68 + Math.round((profile.updates.length - 2) * 2)))
+  const modelConfidenceScore = calculateModelConfidenceScore(profile)
 
   return {
     lifeStabilityScore: clampScore(lifeStability),
@@ -462,6 +555,8 @@ export function evaluateDecision(
   signalModifiers?: Partial<DecisionSignal>,
 ): DecisionEvaluation {
   const lifeScores = calculateLifeModelScores(profile)
+  const riskProfile = resolveRiskProfile(profile)
+  const riskProfileDescription = describeRiskProfile(profile)
   const signals = inferDecisionSignals(input, signalModifiers)
   const finance = profile.financeProfile
   const relationships = profile.relationshipProfile
@@ -481,6 +576,35 @@ export function evaluateDecision(
   fragility += signals.socialRipples * 0.2
   fragility += signals.routineDisruption * 0.28
   fragility += signals.optionalityLoss * 0.28
+
+  const relevantDomainStaleness = collectRelevantDomainStaleness(profile, input.domainTags)
+  const stalenessPenalty = Math.min(
+    14,
+    relevantDomainStaleness.reduce((sum, domain) => {
+      if (domain.recency.tone === "risk") {
+        return sum + 7
+      }
+
+      if (domain.recency.tone === "warn") {
+        return sum + 3
+      }
+
+      return sum
+    }, 0),
+  )
+
+  if (stalenessPenalty > 0) {
+    fragility += stalenessPenalty
+    addDriver(
+      fragilityDrivers,
+      "Stale model areas",
+      -stalenessPenalty,
+      `Recent data is aging in ${relevantDomainStaleness
+        .filter((domain) => domain.recency.tone !== "good")
+        .map((domain) => domain.title)
+        .join(", ")}, so the downside is harder to estimate cleanly.`,
+    )
+  }
 
   const slack = currentMonthlySlack(profile)
   if (slack <= 500 && signals.financialDemand >= 18) {
@@ -536,6 +660,14 @@ export function evaluateDecision(
 
   const decisionFragilityScore = clampScore(fragility)
   const goalAlignmentScore = clampScore(alignment)
+  const decisionFitScore = calculateDecisionFitScore(
+    {
+      lifeStabilityScore: lifeScores.lifeStabilityScore,
+      adaptiveCapacityScore: lifeScores.adaptiveCapacityScore,
+      decisionFragilityScore,
+    },
+    profile,
+  )
 
   const financialImpact = assessDomainImpact(
     Math.round(signals.financialDemand + Math.max(0, 1600 - slack) / 100),
@@ -625,6 +757,8 @@ export function evaluateDecision(
   const factSignals = [
     `Life Stability Score is ${lifeScores.lifeStabilityScore}.`,
     `Adaptive Capacity Score is ${lifeScores.adaptiveCapacityScore}.`,
+    `Model confidence is ${lifeScores.modelConfidenceScore}.`,
+    `Risk weighting is stability ${riskProfile.raw.stability}/10, adaptability ${riskProfile.raw.capacity}/10, fragility sensitivity ${riskProfile.raw.fragility}/10.`,
     work ? `Work flexibility is rated ${work.workFlexibility}/5 and burnout is ${work.burnoutLevel}/5.` : null,
     finance ? `Overall financial slack is rated ${finance.overallSlack}/5 with ${finance.financialDependents} financial dependents.` : null,
     health ? `Current stress is rated ${health.stressLevel}/5 and sleep quality ${health.sleepQuality}/5.` : null,
@@ -636,20 +770,29 @@ export function evaluateDecision(
     goalAlignmentScore >= 68 ? "There is a real strategic upside here if the timing is handled carefully." : null,
     goalAlignmentScore < 50 ? "The pull may be more emotional or situational than structurally aligned with your stated priorities." : null,
     signals.timeDemand >= 18 ? "Time burden is likely to be one of the hidden costs, even if the headline upside is real." : null,
+    riskProfileDescription.title !== "Balanced weighting"
+      ? `${riskProfileDescription.description} That changes how aggressively ClearChoice treats downside versus upside.`
+      : null,
   ].filter(Boolean) as string[]
 
   const uncertaintySignals = [
     profile.updates.length === 0 ? "The model has no recent life updates yet, so recency confidence is limited." : null,
     !goals ? "Goal alignment is provisional because your values and non-negotiables are incomplete." : null,
     input.domainTags.length === 1 ? "This decision may touch more domains than you tagged explicitly." : null,
+    relevantDomainStaleness.some((domain) => domain.recency.tone !== "good")
+      ? `The ${relevantDomainStaleness
+          .filter((domain) => domain.recency.tone !== "good")
+          .map((domain) => `${domain.title} (${domain.recency.label.toLowerCase()})`)
+          .join(", ")} portion of your model is not fresh, so this analysis is more provisional.`
+      : null,
   ].filter(Boolean) as string[]
 
   const netAssessment =
-    goalAlignmentScore >= 70 && decisionFragilityScore <= 44
+    goalAlignmentScore >= 68 && decisionFitScore >= 70
       ? "High upside, manageable risk"
-      : goalAlignmentScore >= 65 && decisionFragilityScore >= 58
+      : goalAlignmentScore >= 62 && decisionFitScore >= 55
         ? "Good long-term move, poor timing"
-        : goalAlignmentScore < 55 && decisionFragilityScore >= 62
+        : goalAlignmentScore < 55 && decisionFitScore < 48
           ? "Emotionally appealing but structurally fragile"
           : "Reasonable only if certain conditions are met"
 
@@ -667,7 +810,9 @@ export function evaluateDecision(
     summary,
     lifeStabilityScore: lifeScores.lifeStabilityScore,
     adaptiveCapacityScore: lifeScores.adaptiveCapacityScore,
+    modelConfidenceScore: lifeScores.modelConfidenceScore,
     decisionFragilityScore,
+    decisionFitScore,
     goalAlignmentScore,
     financialImpact,
     workImpact,

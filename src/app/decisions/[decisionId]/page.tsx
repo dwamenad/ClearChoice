@@ -2,6 +2,7 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { ArrowLeftIcon, ArrowRightIcon } from "lucide-react"
 
+import { getGoalBacklinks, getRelatedUpdatesForDecision } from "@/lib/clearchoice/backlinks"
 import { DriverList } from "@/components/driver-list"
 import { MetricPanel } from "@/components/metric-panel"
 import { OutcomeReflectionForm } from "@/components/outcome-reflection-form"
@@ -12,9 +13,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { listDecisionDomains, toScoringContextFromSnapshot } from "@/lib/clearchoice/profile"
 import { getDecisionForUser, requireLifeProfileForUser } from "@/lib/server/clearchoice-data"
 import { requireUser } from "@/lib/server/auth"
-import type { ScoreDriver } from "@/lib/clearchoice/scoring"
+import { calculateDecisionFitScore, type ScoreDriver } from "@/lib/clearchoice/scoring"
 
-export const dynamic = "force-dynamic"
 
 function BulletList({ title, items }: { title: string; items: string[] }) {
   return (
@@ -39,7 +39,7 @@ export default async function DecisionDetailPage({
   params: Promise<{ decisionId: string }>
 }) {
   const user = await requireUser()
-  await requireLifeProfileForUser(user.id)
+  const profile = await requireLifeProfileForUser(user.id)
   const { decisionId } = await params
   const decision = await getDecisionForUser(user.id, decisionId)
 
@@ -63,6 +63,16 @@ export default async function DecisionDetailPage({
   const simulationProfile = decision.snapshot
     ? toScoringContextFromSnapshot(decision.snapshot.snapshotJson, decision.snapshot.scoreJson)
     : null
+  const relatedUpdates = getRelatedUpdatesForDecision(decision, profile.updates)
+  const goalBacklinks = getGoalBacklinks(profile.goalProfile, decision.domainTags)
+  const decisionFitScore = calculateDecisionFitScore(
+    {
+      lifeStabilityScore: decision.scoreBreakdown.lifeStabilityScore,
+      adaptiveCapacityScore: decision.scoreBreakdown.adaptiveCapacityScore,
+      decisionFragilityScore: decision.scoreBreakdown.decisionFragilityScore,
+    },
+    simulationProfile,
+  )
   const scoreDrivers =
     typeof decision.scoreBreakdown.drivers === "object" && decision.scoreBreakdown.drivers
       ? (decision.scoreBreakdown.drivers as {
@@ -113,7 +123,7 @@ export default async function DecisionDetailPage({
           </Card>
         </header>
 
-        <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
+        <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5 lg:gap-5">
           <MetricPanel
             label="Life Stability"
             value={decision.scoreBreakdown.lifeStabilityScore}
@@ -138,6 +148,12 @@ export default async function DecisionDetailPage({
             description="How well the move aligned with your stated priorities and longer-term direction."
             tone={(decision.scoreBreakdown.goalAlignmentScore ?? 50) >= 65 ? "good" : "warn"}
           />
+          <MetricPanel
+            label="Weighted Fit"
+            value={decisionFitScore}
+            description="Preference-adjusted fit after applying your current weighting for stability, adaptability, and fragility."
+            tone={decisionFitScore >= 70 ? "good" : decisionFitScore >= 50 ? "warn" : "risk"}
+          />
         </section>
 
         {simulationProfile ? (
@@ -159,6 +175,7 @@ export default async function DecisionDetailPage({
               lifeStabilityScore: decision.scoreBreakdown.lifeStabilityScore,
               adaptiveCapacityScore: decision.scoreBreakdown.adaptiveCapacityScore,
               decisionFragilityScore: decision.scoreBreakdown.decisionFragilityScore,
+              decisionFitScore,
               goalAlignmentScore: decision.scoreBreakdown.goalAlignmentScore ?? 50,
             }}
           />
@@ -254,6 +271,119 @@ export default async function DecisionDetailPage({
         <section className="grid gap-5 xl:grid-cols-2">
           <DriverList title="Main score drivers" drivers={scoreDrivers.lifeStability ?? []} />
           <DriverList title="Fragility drivers" drivers={scoreDrivers.fragility ?? []} />
+        </section>
+
+        <section className="grid gap-5 xl:grid-cols-2">
+          <Card className="border-none bg-card/70">
+            <CardHeader>
+              <CardTitle className="text-xl italic md:text-2xl">Linked updates</CardTitle>
+              <CardDescription>
+                Recent changes that likely shaped this analysis.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {relatedUpdates.length ? (
+                relatedUpdates.map(({ update, sharedDomains }) => (
+                  <Link
+                    key={update.id}
+                    href={`/updates/${update.id}`}
+                    className="block rounded-[1rem] bg-muted/50 px-4 py-4 transition hover:bg-muted"
+                  >
+                    <div className="flex items-center justify-between gap-4">
+                      <div className="text-sm text-foreground">{update.parsedSummary}</div>
+                      <div className="text-xs text-muted-foreground">
+                        {update.createdAt.toLocaleDateString()}
+                      </div>
+                    </div>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {sharedDomains.map((domain) => (
+                        <span
+                          key={`${update.id}-${domain}`}
+                          className="rounded-full bg-primary/10 px-3 py-1 text-[11px] uppercase tracking-[0.16em] text-primary"
+                        >
+                          {domain.toLowerCase()}
+                        </span>
+                      ))}
+                      {update.kind === "REVIEW" ? (
+                        <span className="rounded-full bg-muted px-3 py-1 text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
+                          Weekly review
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="mt-2 text-xs leading-5 text-muted-foreground">{update.rawInput}</p>
+                  </Link>
+                ))
+              ) : (
+                <div className="rounded-[1rem] bg-muted/40 px-4 py-4 text-sm text-muted-foreground">
+                  No strong update backlinks were detected for this decision.
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card className="border-none bg-card/70">
+            <CardHeader>
+              <CardTitle className="text-xl italic md:text-2xl">Goal backlinks</CardTitle>
+              <CardDescription>
+                Goals, values, and guardrails this decision appears to touch.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-5">
+              <div>
+                <div className="text-xs tracking-[0.18em] uppercase text-muted-foreground">
+                  Relevant values
+                </div>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {goalBacklinks.values.length ? (
+                    goalBacklinks.values.map((value) => (
+                      <span
+                        key={value}
+                        className="rounded-full bg-primary/10 px-3 py-1 text-xs text-primary"
+                      >
+                        {value}
+                      </span>
+                    ))
+                  ) : (
+                    <span className="text-sm text-muted-foreground">No strong value match detected.</span>
+                  )}
+                </div>
+              </div>
+              <div className="grid gap-4 md:grid-cols-2">
+                <div>
+                  <div className="text-xs tracking-[0.18em] uppercase text-muted-foreground">
+                    Short-term goals
+                  </div>
+                  <ul className="mt-3 space-y-2 text-sm leading-6 text-muted-foreground">
+                    {goalBacklinks.shortTermGoals.map((goal) => (
+                      <li key={goal}>• {goal}</li>
+                    ))}
+                  </ul>
+                </div>
+                <div>
+                  <div className="text-xs tracking-[0.18em] uppercase text-muted-foreground">
+                    Long-term goals
+                  </div>
+                  <ul className="mt-3 space-y-2 text-sm leading-6 text-muted-foreground">
+                    {goalBacklinks.longTermGoals.map((goal) => (
+                      <li key={goal}>• {goal}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+              {goalBacklinks.nonNegotiables.length ? (
+                <div>
+                  <div className="text-xs tracking-[0.18em] uppercase text-muted-foreground">
+                    Non-negotiables
+                  </div>
+                  <ul className="mt-3 space-y-2 text-sm leading-6 text-muted-foreground">
+                    {goalBacklinks.nonNegotiables.map((goal) => (
+                      <li key={goal}>• {goal}</li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+            </CardContent>
+          </Card>
         </section>
 
         <div className="flex flex-wrap gap-3">
