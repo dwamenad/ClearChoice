@@ -48,6 +48,9 @@ async function main() {
       userId: user.id,
       displayName: "Maya",
       onboardingCompletedAt: new Date(),
+      stabilityImportance: 8,
+      capacityImportance: 5,
+      fragilityImportance: 7,
       workProfile: {
         create: {
           jobTitle: "Research operations lead",
@@ -129,6 +132,27 @@ async function main() {
           underestimateTimeBurden: 4,
         },
       },
+      savedBaseViews: {
+        create: [
+          {
+            name: "Open career decisions",
+            view: "decisions",
+            filter: "open",
+            domain: "CAREER",
+          },
+          {
+            name: "Domains to refresh this week",
+            view: "stale",
+            filter: "warn",
+          },
+          {
+            name: "Fragile money calls",
+            view: "risks",
+            filter: "fragility",
+            domain: "MONEY",
+          },
+        ],
+      },
     },
   })
 
@@ -136,6 +160,7 @@ async function main() {
     data: [
       {
         lifeProfileId: lifeProfile.id,
+        kind: "MANUAL",
         rawInput: "My rent increased and I have been sleeping poorly for the last few weeks.",
         parsedSummary: "Interpreted as higher fixed costs plus reduced sleep quality.",
         detectedDomains: ["MONEY", "HEALTH"],
@@ -160,6 +185,7 @@ async function main() {
       },
       {
         lifeProfileId: lifeProfile.id,
+        kind: "MANUAL",
         rawInput: "I started taking on freelance strategy work on top of my main role.",
         parsedSummary: "Interpreted as an additional income source with a higher overcommitment risk.",
         detectedDomains: ["CAREER", "SIDE_PROJECT", "MONEY"],
@@ -177,6 +203,61 @@ async function main() {
             label: "Increase overcommitment tendency",
             explanation: "Parallel work makes overscheduling more likely.",
             nextValue: 5,
+          },
+        ]),
+        status: "CONFIRMED",
+        userConfirmedAt: new Date(),
+      },
+      {
+        lifeProfileId: lifeProfile.id,
+        kind: "REVIEW",
+        rawInput:
+          "Weekly review. Wins: I protected one evening for rest. Concern: work pressure and money both felt tighter this week. Pending decision: whether to pursue the strategy role in another city.",
+        parsedSummary:
+          "Weekly review recorded: Work pressure 4/5, financial pressure 4/5, stress 4/5, energy 2/5, new concern logged, decision pending.",
+        detectedDomains: ["CAREER", "MONEY", "RELATIONSHIP", "HEALTH"],
+        suggestedChanges: jsonSafe([
+          {
+            domain: "CAREER",
+            field: "workProfile.burnoutLevel",
+            label: "Weekly work pressure check",
+            explanation: "Use this review to refresh current work pressure and overload.",
+            nextValue: 4,
+          },
+          {
+            domain: "MONEY",
+            field: "financeProfile.financialStressLevel",
+            label: "Weekly financial pressure check",
+            explanation: "Use this review to refresh current financial pressure.",
+            nextValue: 4,
+          },
+          {
+            domain: "RELATIONSHIP",
+            field: "relationshipProfile.relationshipStrainLevel",
+            label: "Weekly relationship strain check",
+            explanation: "Use this review to refresh current relationship and family strain.",
+            nextValue: 3,
+          },
+          {
+            domain: "HEALTH",
+            field: "healthRoutineProfile.stressLevel",
+            label: "Weekly stress check",
+            explanation: "Use this review to refresh baseline stress load.",
+            nextValue: 4,
+          },
+          {
+            domain: "HEALTH",
+            field: "healthRoutineProfile.energyLevel",
+            label: "Weekly energy check",
+            explanation: "Use this review to refresh current energy level.",
+            nextValue: 2,
+          },
+          {
+            domain: "RELATIONSHIP",
+            field: "relationshipProfile.supportSystemStrength",
+            label: "Weekly support check",
+            explanation: "Use this review to refresh how strong your current backup support feels.",
+            nextValue: 3,
           },
         ]),
         status: "CONFIRMED",

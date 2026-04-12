@@ -23,6 +23,7 @@ type ScenarioSimulatorProps = {
     | "lifeStabilityScore"
     | "adaptiveCapacityScore"
     | "decisionFragilityScore"
+    | "decisionFitScore"
     | "goalAlignmentScore"
   >
 }
@@ -206,6 +207,7 @@ export function ScenarioSimulator({
             ["Life stability", simulated.lifeStabilityScore, baseline.lifeStabilityScore, false],
             ["Adaptive capacity", simulated.adaptiveCapacityScore, baseline.adaptiveCapacityScore, false],
             ["Decision fragility", simulated.decisionFragilityScore, baseline.decisionFragilityScore, true],
+            ["Weighted fit", simulated.decisionFitScore, baseline.decisionFitScore, false],
             ["Goal alignment", simulated.goalAlignmentScore, baseline.goalAlignmentScore, false],
           ].map(([label, value, baselineValue, invert]) => (
             <div key={String(label)} className="rounded-[1rem] bg-muted/40 px-4 py-4">

@@ -2,6 +2,7 @@
 
 import { startTransition, useState } from "react"
 import { useRouter } from "next/navigation"
+import Link from "next/link"
 import { ArrowRightIcon, BrainCircuitIcon, CheckCheckIcon } from "lucide-react"
 
 import { confirmLifeUpdateAction, parseLifeUpdateAction } from "@/actions/updates"
@@ -208,10 +209,22 @@ export function UpdateComposer() {
           <CardContent className="space-y-3 text-sm leading-6 text-muted-foreground">
             <p>ClearChoice uses structured state. A wrong update distorts future decision analyses.</p>
             <p>The parser is allowed to assist, not to silently rewrite your model.</p>
-            <Button variant="link" className="h-auto p-0 text-sm text-primary">
-              Use the decision lab instead
-              <ArrowRightIcon />
-            </Button>
+            <div className="flex flex-col gap-2">
+              <Link
+                href="/reviews/weekly"
+                className="inline-flex items-center gap-2 text-sm text-primary transition hover:text-primary/80"
+              >
+                Use weekly review for baseline drift
+                <ArrowRightIcon className="size-4" />
+              </Link>
+              <Link
+                href="/decisions/new"
+                className="inline-flex items-center gap-2 text-sm text-primary transition hover:text-primary/80"
+              >
+                Use the decision lab instead
+                <ArrowRightIcon className="size-4" />
+              </Link>
+            </div>
           </CardContent>
         </Card>
       </aside>

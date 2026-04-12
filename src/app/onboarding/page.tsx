@@ -4,8 +4,6 @@ import { getLifeProfileForUser } from "@/lib/server/clearchoice-data"
 import { requireUser } from "@/lib/server/auth"
 import { toOnboardingInput } from "@/lib/clearchoice/profile"
 
-export const dynamic = "force-dynamic"
-
 export default async function OnboardingPage() {
   const user = await requireUser()
   const profile = await getLifeProfileForUser(user.id)

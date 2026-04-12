@@ -12,6 +12,7 @@ import {
   findOrCreateGoogleUser,
   readGoogleOAuthCookies,
 } from "@/lib/server/google-oauth"
+import { serverLog } from "@/lib/server/log"
 
 function redirectWithError(origin: string, message: string) {
   const url = new URL("/login", origin)
@@ -26,6 +27,7 @@ export async function GET(request: Request) {
   const origin = url.origin
 
   if (!code || !state) {
+    serverLog("auth.google_callback_incomplete", {})
     return redirectWithError(origin, "Google sign-in was incomplete.")
   }
 
@@ -33,6 +35,7 @@ export async function GET(request: Request) {
 
   try {
     if (!cookieState.state || !cookieState.verifier || cookieState.state !== state) {
+      serverLog("auth.google_callback_state_mismatch", {})
       return redirectWithError(origin, "Google sign-in could not be verified.")
     }
 
@@ -46,8 +49,12 @@ export async function GET(request: Request) {
       session.token,
       getSessionCookieOptions(session.expiresAt),
     )
+    serverLog("auth.google_callback_ok", { userId: user.id })
     return response
-  } catch {
+  } catch (error) {
+    serverLog("auth.google_callback_failed", {
+      message: error instanceof Error ? error.message : "unknown",
+    })
     return redirectWithError(origin, "Google sign-in failed.")
   } finally {
     await clearGoogleOAuthCookies()

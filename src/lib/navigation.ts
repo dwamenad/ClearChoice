@@ -1,5 +1,6 @@
 import {
   ActivitySquareIcon,
+  DatabaseIcon,
   FingerprintIcon,
   HistoryIcon,
   Layers3Icon,
@@ -28,6 +29,11 @@ export const appNavItems: AppNavItem[] = [
     href: "/updates/new",
     label: "Updates",
     icon: PlusCircleIcon,
+  },
+  {
+    href: "/bases",
+    label: "Bases",
+    icon: DatabaseIcon,
   },
   {
     href: "/history",

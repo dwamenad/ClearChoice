@@ -4,7 +4,6 @@ import { toOnboardingInput } from "@/lib/clearchoice/profile"
 import { requireLifeProfileForUser } from "@/lib/server/clearchoice-data"
 import { requireUser } from "@/lib/server/auth"
 
-export const dynamic = "force-dynamic"
 
 const stepIds = ["work", "finance", "relationships", "health", "goals", "tendencies"] as const
 

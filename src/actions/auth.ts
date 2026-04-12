@@ -10,6 +10,7 @@ import {
   hashPassword,
   verifyPassword,
 } from "@/lib/server/auth"
+import { serverLog } from "@/lib/server/log"
 import { prisma } from "@/lib/server/prisma"
 
 export type AuthActionState = {
@@ -40,6 +41,7 @@ export async function signupAction(
   })
 
   if (!parsed.success) {
+    serverLog("auth.signup_validation_failed", {})
     return { error: parsed.error.issues[0]?.message ?? "Invalid sign up form." }
   }
 
@@ -48,6 +50,7 @@ export async function signupAction(
   })
 
   if (existingUser) {
+    serverLog("auth.signup_duplicate_email", {})
     return { error: "An account with that email already exists." }
   }
 
@@ -77,6 +80,7 @@ export async function loginAction(
   })
 
   if (!parsed.success) {
+    serverLog("auth.login_validation_failed", {})
     return { error: parsed.error.issues[0]?.message ?? "Invalid login form." }
   }
 
@@ -85,15 +89,18 @@ export async function loginAction(
   })
 
   if (!user) {
+    serverLog("auth.login_failed", { reason: "no_user" })
     return { error: "No account found for that email." }
   }
 
   if (!user.passwordHash) {
+    serverLog("auth.login_failed", { reason: "oauth_only" })
     return { error: "This account uses Google sign-in. Continue with Google instead." }
   }
 
   const isValid = await verifyPassword(parsed.data.password, user.passwordHash)
   if (!isValid) {
+    serverLog("auth.login_failed", { reason: "bad_password" })
     return { error: "Incorrect password." }
   }
 
@@ -103,5 +110,6 @@ export async function loginAction(
 
 export async function logoutAction() {
   await clearSession()
+  serverLog("auth.logout", {})
   redirect("/login")
 }

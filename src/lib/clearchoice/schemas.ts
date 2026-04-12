@@ -16,8 +16,10 @@ import {
 } from "@/lib/clearchoice/catalog"
 
 const sliderSchema = z.number().int().min(1).max(5)
+const importanceSchema = z.number().int().min(1).max(10)
 const shortListSchema = z.array(z.string().trim().min(1)).max(3)
 const openListSchema = z.array(z.string().trim().min(1)).max(6)
+const baseViewSchema = z.enum(["decisions", "reviews", "stale", "risks"])
 
 export const onboardingSchema = z.object({
   displayName: z.string().trim().min(2).max(60),
@@ -78,6 +80,23 @@ export const onboardingSchema = z.object({
 })
 
 export type OnboardingInput = z.infer<typeof onboardingSchema>
+
+export const riskProfileSchema = z.object({
+  stabilityImportance: importanceSchema,
+  capacityImportance: importanceSchema,
+  fragilityImportance: importanceSchema,
+})
+
+export type RiskProfileInput = z.infer<typeof riskProfileSchema>
+
+export const savedBaseViewSchema = z.object({
+  name: z.string().trim().min(2).max(48),
+  view: baseViewSchema,
+  filter: z.string().trim().max(24).nullable().optional(),
+  domain: z.enum(decisionDomainValues).nullable().optional(),
+})
+
+export type SavedBaseViewInput = z.infer<typeof savedBaseViewSchema>
 
 export const defaultOnboardingInput: OnboardingInput = {
   displayName: "",
@@ -140,6 +159,20 @@ export const defaultOnboardingInput: OnboardingInput = {
 export const lifeUpdateDraftSchema = z.object({
   rawInput: z.string().trim().min(12).max(1200),
 })
+
+export const weeklyReviewSchema = z.object({
+  workPressure: sliderSchema,
+  financialPressure: sliderSchema,
+  relationshipStrain: sliderSchema,
+  stressLoad: sliderSchema,
+  energyLevel: sliderSchema,
+  supportStrength: sliderSchema,
+  wins: z.string().trim().max(400).default(""),
+  concern: z.string().trim().max(400).default(""),
+  pendingDecision: z.string().trim().max(400).default(""),
+})
+
+export type WeeklyReviewInput = z.infer<typeof weeklyReviewSchema>
 
 const suggestedChangeSchema = z.object({
   domain: z.enum(decisionDomainValues),

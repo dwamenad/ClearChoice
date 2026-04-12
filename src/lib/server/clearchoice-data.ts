@@ -8,6 +8,9 @@ import type {
   OnboardingInput,
   OutcomeReflectionInput,
   ParsedLifeUpdate,
+  RiskProfileInput,
+  SavedBaseViewInput,
+  WeeklyReviewInput,
 } from "@/lib/clearchoice/schemas"
 import { prisma } from "@/lib/server/prisma"
 
@@ -364,7 +367,11 @@ async function applySuggestedChange(
   }
 }
 
-export async function saveConfirmedLifeUpdate(userId: string, parsed: ParsedLifeUpdate) {
+export async function saveConfirmedLifeUpdate(
+  userId: string,
+  parsed: ParsedLifeUpdate,
+  kind: "MANUAL" | "REVIEW" = "MANUAL",
+) {
   const db = ensureDatabase()
 
   return db.$transaction(async (tx) => {
@@ -379,6 +386,7 @@ export async function saveConfirmedLifeUpdate(userId: string, parsed: ParsedLife
     await tx.lifeUpdate.create({
       data: {
         lifeProfileId: lifeProfile.id,
+        kind,
         rawInput: parsed.rawInput,
         parsedSummary: parsed.parsedSummary,
         detectedDomains: parsed.detectedDomains,
@@ -401,6 +409,88 @@ export async function saveConfirmedLifeUpdate(userId: string, parsed: ParsedLife
 
     return profile
   })
+}
+
+function buildWeeklyReviewPayload(input: WeeklyReviewInput): ParsedLifeUpdate {
+  const suggestedChanges: ParsedLifeUpdate["suggestedChanges"] = [
+    {
+      domain: "CAREER",
+      field: "workProfile.burnoutLevel",
+      label: "Weekly work pressure check",
+      explanation: "Use this review to refresh current work pressure and overload.",
+      nextValue: input.workPressure,
+    },
+    {
+      domain: "MONEY",
+      field: "financeProfile.financialStressLevel",
+      label: "Weekly financial pressure check",
+      explanation: "Use this review to refresh current financial pressure.",
+      nextValue: input.financialPressure,
+    },
+    {
+      domain: "RELATIONSHIP",
+      field: "relationshipProfile.relationshipStrainLevel",
+      label: "Weekly relationship strain check",
+      explanation: "Use this review to refresh current relationship and family strain.",
+      nextValue: input.relationshipStrain,
+    },
+    {
+      domain: "HEALTH",
+      field: "healthRoutineProfile.stressLevel",
+      label: "Weekly stress check",
+      explanation: "Use this review to refresh baseline stress load.",
+      nextValue: input.stressLoad,
+    },
+    {
+      domain: "HEALTH",
+      field: "healthRoutineProfile.energyLevel",
+      label: "Weekly energy check",
+      explanation: "Use this review to refresh current energy level.",
+      nextValue: input.energyLevel,
+    },
+    {
+      domain: "RELATIONSHIP",
+      field: "relationshipProfile.supportSystemStrength",
+      label: "Weekly support check",
+      explanation: "Use this review to refresh how strong your current backup support feels.",
+      nextValue: input.supportStrength,
+    },
+  ]
+
+  const summaryParts = [
+    `Work pressure ${input.workPressure}/5`,
+    `financial pressure ${input.financialPressure}/5`,
+    `stress ${input.stressLoad}/5`,
+    `energy ${input.energyLevel}/5`,
+  ]
+
+  if (input.concern) {
+    summaryParts.push("new concern logged")
+  }
+
+  if (input.pendingDecision) {
+    summaryParts.push("decision pending")
+  }
+
+  const notes = [
+    input.wins ? `Wins: ${input.wins}` : null,
+    input.concern ? `Concern: ${input.concern}` : null,
+    input.pendingDecision ? `Pending decision: ${input.pendingDecision}` : null,
+  ]
+    .filter(Boolean)
+    .join(" ")
+
+  return {
+    rawInput: `Weekly review. ${notes || "Routine model refresh."}`.trim(),
+    parsedSummary: `Weekly review recorded: ${summaryParts.join(", ")}.`,
+    detectedDomains: ["CAREER", "MONEY", "RELATIONSHIP", "HEALTH"],
+    suggestedChanges,
+    uncertainty: [],
+  }
+}
+
+export async function saveWeeklyReview(userId: string, input: WeeklyReviewInput) {
+  return saveConfirmedLifeUpdate(userId, buildWeeklyReviewPayload(input), "REVIEW")
 }
 
 export async function saveDecisionEvaluation(userId: string, input: DecisionInput) {
@@ -471,13 +561,95 @@ export async function saveDecisionEvaluation(userId: string, input: DecisionInpu
           lifeStabilityScore: evaluation.lifeStabilityScore,
           adaptiveCapacityScore: evaluation.adaptiveCapacityScore,
           decisionFragilityScore: evaluation.decisionFragilityScore,
+          decisionFitScore: evaluation.decisionFitScore,
           goalAlignmentScore: evaluation.goalAlignmentScore,
+          modelConfidenceScore: evaluation.modelConfidenceScore,
         }),
       },
     })
 
     return decision.id
   })
+}
+
+export async function updateRiskProfile(userId: string, input: RiskProfileInput) {
+  const db = ensureDatabase()
+
+  return db.$transaction(async (tx) => {
+    const lifeProfile = await tx.lifeProfile.findUniqueOrThrow({
+      where: { userId },
+    })
+
+    await tx.lifeProfile.update({
+      where: { id: lifeProfile.id },
+      data: {
+        stabilityImportance: input.stabilityImportance,
+        capacityImportance: input.capacityImportance,
+        fragilityImportance: input.fragilityImportance,
+      },
+    })
+
+    const { profile, scores } = await recalculateProfile(tx, lifeProfile.id)
+
+    await tx.lifeSnapshot.create({
+      data: {
+        lifeProfileId: lifeProfile.id,
+        snapshotType: "MANUAL_REFRESH",
+        snapshotJson: jsonSafe(buildLifeSnapshot(profile)),
+        scoreJson: jsonSafe(scores),
+      },
+    })
+
+    return profile
+  })
+}
+
+export async function saveSavedBaseView(userId: string, input: SavedBaseViewInput) {
+  const db = ensureDatabase()
+
+  const lifeProfile = await db.lifeProfile.findUniqueOrThrow({
+    where: { userId },
+  })
+
+  return db.savedBaseView.upsert({
+    where: {
+      lifeProfileId_name: {
+        lifeProfileId: lifeProfile.id,
+        name: input.name,
+      },
+    },
+    update: {
+      view: input.view,
+      filter: input.filter ?? null,
+      domain: input.domain ?? null,
+    },
+    create: {
+      lifeProfileId: lifeProfile.id,
+      name: input.name,
+      view: input.view,
+      filter: input.filter ?? null,
+      domain: input.domain ?? null,
+    },
+  })
+}
+
+export async function deleteSavedBaseView(userId: string, savedViewId: string) {
+  const db = ensureDatabase()
+
+  const savedView = await db.savedBaseView.findFirst({
+    where: {
+      id: savedViewId,
+      lifeProfile: {
+        userId,
+      },
+    },
+  })
+
+  if (savedView) {
+    await db.savedBaseView.delete({
+      where: { id: savedViewId },
+    })
+  }
 }
 
 export async function saveDecisionOutcome(userId: string, decisionId: string, input: OutcomeReflectionInput) {
@@ -569,5 +741,63 @@ export async function getDecisionForUser(userId: string, decisionId: string) {
       scoreBreakdown: true,
       snapshot: true,
     },
+  })
+}
+
+export async function getLifeUpdateForUser(userId: string, updateId: string) {
+  if (!prisma) {
+    return null
+  }
+
+  return prisma.lifeUpdate.findFirst({
+    where: {
+      id: updateId,
+      lifeProfile: {
+        userId,
+      },
+    },
+  })
+}
+
+const lifeProfileExportInclude = {
+  user: {
+    select: {
+      id: true,
+      email: true,
+      name: true,
+      createdAt: true,
+    },
+  },
+  workProfile: true,
+  financeProfile: true,
+  relationshipProfile: true,
+  healthRoutineProfile: true,
+  goalProfile: true,
+  behavioralTendenciesProfile: true,
+  updates: {
+    orderBy: { createdAt: "desc" as const },
+  },
+  decisions: {
+    orderBy: { createdAt: "desc" as const },
+    include: {
+      analysis: true,
+      scoreBreakdown: true,
+      snapshot: true,
+    },
+  },
+  savedBaseViews: {
+    orderBy: { updatedAt: "desc" as const },
+  },
+  snapshots: {
+    orderBy: { createdAt: "desc" as const },
+  },
+} satisfies Prisma.LifeProfileInclude
+
+export async function getLifeProfileExportPayload(userId: string) {
+  const db = ensureDatabase()
+
+  return db.lifeProfile.findUnique({
+    where: { userId },
+    include: lifeProfileExportInclude,
   })
 }

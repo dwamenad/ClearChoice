@@ -2,6 +2,7 @@ import Link from "next/link"
 import { LockKeyholeIcon } from "lucide-react"
 
 import { PwaInstallButton } from "@/components/pwa-install-button"
+import { ThemeToggle } from "@/components/theme-toggle"
 import { Button } from "@/components/ui/button"
 import { appHeaderLinks } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
@@ -74,9 +75,11 @@ export function AppHeader({
         </div>
 
         <div className="flex items-center gap-3">
+          <ThemeToggle className="hidden sm:inline-flex" />
           <PwaInstallButton className="px-2 sm:px-3" />
           {authenticated ? (
             <>
+              <ThemeToggle className="sm:hidden" />
               <div className="flex items-center gap-2 rounded-full border ambient-line bg-card px-2 py-1.5 md:px-2.5">
                 <div className="flex size-8 items-center justify-center rounded-full bg-primary/16 text-xs font-semibold text-primary">
                   {getInitials(userName)}
@@ -91,6 +94,7 @@ export function AppHeader({
             </>
           ) : (
             <>
+              <ThemeToggle className="sm:hidden" />
               <Link href="/login" className="hidden sm:block">
                 <Button variant="ghost" size="sm">
                   Log in
